@@ -1,0 +1,74 @@
+import { AlertCircle, CheckCircle2, GitCompareArrows, Search } from "lucide-react";
+
+export function StatusStrip({ metrics, version, searchQuery, setSearchQuery }) {
+  if (!metrics) return null;
+
+  const hasViolations = metrics.hardConflictCount > 0;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8D0C3] bg-gradient-to-r from-[#FBF9F5] via-[#F7F4ED] to-[#F3F5F8] px-4 py-3 shadow-sm">
+      {/* Visible Seat Legend */}
+      <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-800">
+        <span className="inline-flex items-center gap-2">
+          <span className="h-4 w-4 rounded-full border border-blue-900 bg-[#1D4ED8]" />
+          Elderly / VIP
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-4 w-4 rounded-full border border-amber-900 bg-[#D97706]" />
+          Senior / Kids
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-4 w-4 rounded-full border border-slate-900 bg-[#475569]" />
+          Adult
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-4 w-4 rounded-full border-2 border-slate-400 bg-white" />
+          Open
+        </span>
+      </div>
+
+      {/* Conflicts + Preserved + Search */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-semibold ${
+            hasViolations
+              ? "border-rose-300 bg-rose-100/80 text-rose-900"
+              : "border-emerald-300 bg-emerald-100/70 text-emerald-900"
+          }`}
+        >
+          {hasViolations ? (
+            <AlertCircle className="h-4 w-4 text-rose-700" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+          )}
+          <span>Conflicts:</span>
+          <strong className="text-base font-bold">{metrics.hardConflictCount}</strong>
+        </div>
+
+        <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#C6D2EA] bg-[#EAF0FA] px-3 py-1.5 text-sm font-semibold text-[#1F3A70]">
+          <GitCompareArrows className="h-4 w-4 text-[#2E4D8D]" />
+          <span>Preserved:</span>
+          <strong className="text-base font-bold">{metrics.preservedPct}%</strong>
+          {metrics.movedCount > 0 && (
+            <span className="text-xs font-semibold">({metrics.movedCount} moved)</span>
+          )}
+        </div>
+
+        <div className="relative w-48 sm:w-56">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Find Dadi, Suresh, T01..."
+            className="w-full rounded-xl border border-[#CFC6B8] bg-white py-1.5 pr-3 pl-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#2E4D8D] focus:outline-none"
+          />
+        </div>
+
+        <span className="text-xs font-semibold text-slate-500">
+          {metrics.seatedCount}/400 · v{version}
+        </span>
+      </div>
+    </div>
+  );
+}

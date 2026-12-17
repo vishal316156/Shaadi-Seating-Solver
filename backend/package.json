@@ -1,0 +1,15 @@
+{
+  "name": "shaadi-seating-solver-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Minimal MVC backend for Shaadi Seating Solver (AWS Lambda + Local Dev Server)",
+  "scripts": {
+    "dev": "node --watch handlers/localServer.js",
+    "test": "node tests/solverTest.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.700.0",
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/lib-dynamodb": "^3.700.0"
+  }
+}
