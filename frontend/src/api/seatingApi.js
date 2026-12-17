@@ -1,5 +1,9 @@
-// Frontend API layer: communicates with AWS API Gateway or local Node backend
-const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/\/$/, "");
+// Frontend API layer: uses localhost:3001 in local Vite dev, and live AWS API Gateway in production builds
+const DEFAULT_API = import.meta.env.DEV
+  ? "http://localhost:3001"
+  : "https://zeqyofj9v3.execute-api.ap-southeast-2.amazonaws.com";
+
+const API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API).replace(/\/$/, "");
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
