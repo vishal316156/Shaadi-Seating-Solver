@@ -84,4 +84,4 @@ npm run dev
 ---
 
 ## AI Tools Disclosure
-* Built during Winter Hacks (Dec 17–20, 2026) with assistance from AI coding tools (Antigravity / ChatGPT) for scaffolding, UI styling, and test verification.
+* Built during Winter Hacks (Dec 17–20, 2026) with assistance from AI coding tools (Antigravity) for scaffolding, UI styling, and test verification.
