@@ -141,12 +141,20 @@ export function solveSeating({ guests, rules, config, assignments: prevAssignmen
   // Build atomic seating units (multi-guest companion groups + individual guests)
   const units = [];
   const internalGroupConflicts = [];
+  const conflictSuggestions = [];
 
   for (const members of coSeatGroups) {
     const memberIds = members.map((m) => m.id);
-    if (hasInternalRival(memberIds, rivalMap) || members.length > 8) {
+    const hasRival = hasInternalRival(memberIds, rivalMap);
+    const tooBig = members.length > 8;
+    if (hasRival || tooBig) {
       internalGroupConflicts.push(
-        `Cannot keep ${members.map((m) => m.name).join(", ")} at one table due to rivalry or >8 size`
+        `Cannot keep ${members.map((m) => m.name).join(", ")} at one table due to ${hasRival ? "rivalry" : ">8 size"}`
+      );
+      conflictSuggestions.push(
+        hasRival
+          ? "Remove the separation rule or seat the rival relatives at adjacent tables."
+          : `Split this ${members.length}-person group across two adjacent tables (8 seats max per table).`
       );
       // Fall back to seating them individually
       for (const m of members) groupedGuestIds.delete(m.id);
@@ -313,6 +321,7 @@ export function solveSeating({ guests, rules, config, assignments: prevAssignmen
 
   if (wheelchairMisses > 0) {
     hardConflicts.push(`${wheelchairMisses} wheelchair guest(s) exceeded wide-aisle table count`);
+    conflictSuggestions.push("Move non-wheelchair companions off wide-aisle tables to free accessible seats.");
   }
 
   const movedGuests = [];
@@ -357,6 +366,7 @@ export function solveSeating({ guests, rules, config, assignments: prevAssignmen
       heatedCapacity,
       hardConflictCount: hardConflicts.length,
       hardConflicts,
+      conflictSuggestions,
       wheelchairMisses,
       warmOverflowCount: warmPlacedInStandard.length + warmPlacedInDrafty.length,
       warmOverflowSamples: warmPlacedInStandard.slice(0, 6),

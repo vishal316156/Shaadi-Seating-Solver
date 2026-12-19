@@ -5,7 +5,7 @@
   "description": "Minimal MVC backend for Shaadi Seating Solver (AWS Lambda + Local Dev Server)",
   "scripts": {
     "dev": "node --watch handlers/localServer.js",
-    "test": "node tests/solverTest.js"
+    "test": "node tests/solverTest.js && node tests/apiTest.js"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.700.0",

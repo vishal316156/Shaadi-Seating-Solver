@@ -28,6 +28,13 @@ export function DecisionSummary({ metrics, rules }) {
           {metrics.hardConflicts.map((c, i) => (
             <div key={i}>• {c}</div>
           ))}
+          {metrics.conflictSuggestions?.length > 0 && (
+            <div className="mt-1.5 border-t border-rose-200 pt-1.5 text-rose-950">
+              {metrics.conflictSuggestions.map((s, i) => (
+                <div key={i}>Fix: {s}</div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

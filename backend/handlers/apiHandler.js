@@ -33,7 +33,11 @@ export const handler = async (event) => {
     const planId = event.queryStringParameters?.planId || "default-shaadi";
     let body = {};
     if (event.body) {
-      body = typeof event.body === "string" ? JSON.parse(event.body) : event.body;
+      try {
+        body = typeof event.body === "string" ? JSON.parse(event.body) : event.body;
+      } catch {
+        return json(400, { error: "Invalid JSON request body" });
+      }
     }
 
     if (method === "GET" && path.endsWith("/plan")) {
