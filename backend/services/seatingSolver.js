@@ -124,8 +124,7 @@ function scoreTableForUnit(unit, table, prevAssignments, guestById, togetherFami
  */
 export function solveSeating({ guests, rules, config, assignments: prevAssignments = {} }) {
   const start = performance.now();
-  const neededTables = Math.max(TOTAL_TABLES, Math.ceil(guests.length / SEATS_PER_TABLE));
-  const tables = createTables(config?.heatedTableCount || 12, neededTables);
+  const tables = createTables(config?.heatedTableCount || 12, TOTAL_TABLES);
   const tableById = new Map(tables.map((t) => [t.id, t]));
   const guestById = new Map();
 

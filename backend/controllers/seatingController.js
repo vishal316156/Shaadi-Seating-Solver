@@ -80,8 +80,13 @@ function addOrSwapNamedGuest(nextGuests, name, props = {}) {
     if (fillerIdx === -1) {
       fillerIdx = nextGuests.findIndex((g) => g.priorityScore <= 10 && !g.isLateRsvp);
     }
+    if (fillerIdx === -1) {
+      fillerIdx = nextGuests.findIndex((g) => g.priorityScore <= 35 && !g.isLateRsvp);
+    }
     if (fillerIdx !== -1) {
       nextGuests.splice(fillerIdx, 1);
+    } else {
+      return null;
     }
   }
 
@@ -570,15 +575,23 @@ export async function handleClearRules(planId = "default-shaadi") {
     plan = await getPlan(planId);
   }
 
+  const freshBase = createInitialVenueData();
+  const nextConfig = {
+    ...freshBase.config,
+    heatedTableCount: plan.config?.heatedTableCount ?? freshBase.config.heatedTableCount,
+    totalSeats: MAX_VENUE_SEATS,
+  };
   const solved = solveSeating({
-    guests: plan.guests,
+    guests: freshBase.guests,
     rules: [],
-    config: plan.config,
-    assignments: plan.assignments,
+    config: nextConfig,
+    assignments: {},
   });
 
   const nextPlan = {
     ...plan,
+    guests: freshBase.guests,
+    config: nextConfig,
     rules: [],
     assignments: solved.assignments,
     lastDiff: solved.diff,
@@ -600,6 +613,6 @@ export async function handleClearRules(planId = "default-shaadi") {
   await savePlan(planId, nextPlan);
   return buildResponsePayload(nextPlan, solved, {
     parserMode: "rule-edit",
-    summary: "Cleared all active rules — ready for your new rule",
+    summary: "Cleared all active rules and reset ad-hoc guests — ready for your new rule",
   });
 }
