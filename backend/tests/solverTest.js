@@ -155,6 +155,13 @@ async function runTests() {
     assert.ok(mom400Table.seatDetails.some((g) => g.name === `Son ${i}`), `Son ${i} sits with Mom at 400 cap`);
   }
 
+  // 11. Hinglish command support ("Dadi aur kids ko ek saath baithao")
+  await handleResetPlan("test-plan");
+  const hinglishRes = await handleHostCommand("test-plan", "Dadi aur kids ko ek saath baithao");
+  const hinglishTable = findGuestTable(hinglishRes, "Dadi");
+  assert.ok(hinglishTable.seatDetails.some((g) => g.name.includes("Kids")), "Hinglish must group Dadi and Kids");
+  assert.equal(hinglishTable.zone, "heated");
+
   const fetched = await getInitialOrSavedPlan("test-plan");
   assert.ok(fetched.version >= 2);
 

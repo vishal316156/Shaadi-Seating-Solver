@@ -71,6 +71,7 @@ const STOP_WORDS = new Set([
   "priority", "prioritize", "both", "all", "family", "members", "member", "guest", "guests",
   "their", "them", "his", "her", "also", "only", "just", "should", "must", "can", "into",
   "this", "that", "these", "those", "side", "seat", "seats", "zone",
+  "aur", "ko", "ek", "saath", "rakho", "baithao", "baitho", "karo", "do", "paas", "pas", "mein", "par", "bhi", "nahi", "ke",
 ]);
 
 function escapeRegex(str) {
@@ -201,7 +202,7 @@ function extractGuestEntities(rawText, guests) {
   // 6. Fallback for remaining standalone personal names (e.g. "Anil", "Rohan", "Om", "Harshvardhan")
   const segments = working
     .replace(/[^a-z0-9,\s&]/g, " ")
-    .split(/\s*(?:,|&|\band\b|\bwith\b)\s*/);
+    .split(/\s*(?:,|&|\band\b|\bwith\b|\baur\b)\s*/);
 
   for (const seg of segments) {
     const words = seg
@@ -290,9 +291,9 @@ export function parseHostCommandDeterministic(commandText, guests) {
     });
   }
 
-  // 4. Seat together / "X with Y" grouping
+  // 4. Seat together / "X with Y" / Hinglish "ek saath baithao" grouping
   const hasTogetherIntent =
-    /\b(together|same table|ek saath|group)\b/i.test(lower) ||
+    /\b(together|same table|ek saath|saath|baithao|baitho|group)\b/i.test(lower) ||
     (totalEntities >= 2 && /\bwith\b/i.test(lower));
 
   if (hasTogetherIntent && actions.length === 0) {

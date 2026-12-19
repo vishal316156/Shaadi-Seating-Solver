@@ -18,7 +18,7 @@ export function HostCommandBar({
   };
 
   return (
-    <div className="rounded-2xl border border-[#D8D0C3] bg-gradient-to-br from-[#FBF9F5] to-[#F4EFE6] p-4 shadow-sm">
+    <div className="rounded-2xl border border-[#C8BFB0] bg-gradient-to-br from-[#FBF9F5] to-[#F4EFE6] p-4 shadow-sm">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <form onSubmit={handleSubmit} className="flex flex-1 gap-2.5">
           <div className="relative flex-1">
@@ -27,8 +27,8 @@ export function HostCommandBar({
               type="text"
               value={commandInput}
               onChange={(e) => setCommandInput(e.target.value)}
-              placeholder='Plain-English rule: "Keep Suresh and Mukesh Uncle together with grandmother" or "Put kids with grandmother"'
-              className="w-full rounded-xl border border-[#D2C9BA] bg-[#FDFBF7] py-2.5 pr-4 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#2E4D8D] focus:bg-white focus:ring-2 focus:ring-[#2E4D8D]/15 focus:outline-none"
+              placeholder='Type rule in English or Hinglish: "Keep Suresh and Mukesh Uncle with grandmother" or "Dadi aur kids ko ek saath baithao"'
+              className="w-full rounded-xl border-2 border-[#94A6C4] bg-white py-2.5 pr-4 pl-10 text-sm font-medium text-slate-900 shadow-xs placeholder:text-slate-500 focus:border-[#2E4D8D] focus:ring-2 focus:ring-[#2E4D8D]/20 focus:outline-none"
             />
           </div>
           <button
