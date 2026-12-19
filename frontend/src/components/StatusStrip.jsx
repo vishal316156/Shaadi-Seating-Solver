@@ -1,4 +1,32 @@
-import { AlertCircle, CheckCircle2, GitCompareArrows, Search } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, GitCompareArrows, Search } from "lucide-react";
+
+function getVerdict(metrics) {
+  if (metrics.hardConflictCount > 0) {
+    return {
+      level: "RED",
+      label: `RED · ACTION NEEDED (${metrics.hardConflictCount} conflict${metrics.hardConflictCount > 1 ? "s" : ""})`,
+      cls: "border-rose-300 bg-rose-100/85 text-rose-950",
+      Icon: AlertCircle,
+      iconCls: "text-rose-700",
+    };
+  }
+  if (metrics.warmOverflowCount > 0) {
+    return {
+      level: "AMBER",
+      label: `AMBER · HEATER OVERFLOW (${metrics.warmOverflowCount} in Indoor)`,
+      cls: "border-amber-300 bg-amber-100/85 text-amber-950",
+      Icon: AlertTriangle,
+      iconCls: "text-amber-700",
+    };
+  }
+  return {
+    level: "GREEN",
+    label: "GREEN · SEATING READY (0 conflicts)",
+    cls: "border-emerald-300 bg-emerald-100/80 text-emerald-950",
+    Icon: CheckCircle2,
+    iconCls: "text-emerald-700",
+  };
+}
 
 export function StatusStrip({
   metrics,
@@ -10,7 +38,8 @@ export function StatusStrip({
 }) {
   if (!metrics) return null;
 
-  const hasViolations = metrics.hardConflictCount > 0;
+  const verdict = getVerdict(metrics);
+  const VerdictIcon = verdict.Icon;
 
   return (
     <div className="space-y-2 rounded-2xl border border-[#D8D0C3] bg-gradient-to-r from-[#FBF9F5] via-[#F7F4ED] to-[#F3F5F8] px-4 py-3 shadow-sm">
@@ -35,22 +64,13 @@ export function StatusStrip({
         </span>
       </div>
 
-      {/* Conflicts + Preserved + Search */}
+      {/* Absolute Verdict + Preserved + Search */}
       <div className="flex flex-wrap items-center gap-2.5">
         <div
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-semibold ${
-            hasViolations
-              ? "border-rose-300 bg-rose-100/80 text-rose-900"
-              : "border-emerald-300 bg-emerald-100/70 text-emerald-900"
-          }`}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-bold ${verdict.cls}`}
         >
-          {hasViolations ? (
-            <AlertCircle className="h-4 w-4 text-rose-700" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-          )}
-          <span>Conflicts:</span>
-          <strong className="text-base font-bold">{metrics.hardConflictCount}</strong>
+          <VerdictIcon className={`h-4 w-4 shrink-0 ${verdict.iconCls}`} />
+          <span>{verdict.label}</span>
         </div>
 
         <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#C6D2EA] bg-[#EAF0FA] px-3 py-1.5 text-sm font-semibold text-[#1F3A70]">
