@@ -3,8 +3,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, GitCompareArrows, Search } fr
 function getVerdict(metrics) {
   if (metrics.hardConflictCount > 0) {
     return {
-      level: "RED",
-      label: `RED · ACTION NEEDED (${metrics.hardConflictCount} conflict${metrics.hardConflictCount > 1 ? "s" : ""})`,
+      label: `Action Needed (${metrics.hardConflictCount} conflict${metrics.hardConflictCount > 1 ? "s" : ""})`,
       cls: "border-rose-300 bg-rose-100/85 text-rose-950",
       Icon: AlertCircle,
       iconCls: "text-rose-700",
@@ -12,16 +11,14 @@ function getVerdict(metrics) {
   }
   if (metrics.warmOverflowCount > 0) {
     return {
-      level: "AMBER",
-      label: `AMBER · HEATER OVERFLOW (${metrics.warmOverflowCount} in Indoor)`,
+      label: `Heater Overflow (${metrics.warmOverflowCount} in Indoor)`,
       cls: "border-amber-300 bg-amber-100/85 text-amber-950",
       Icon: AlertTriangle,
       iconCls: "text-amber-700",
     };
   }
   return {
-    level: "GREEN",
-    label: "GREEN · SEATING READY (0 conflicts)",
+    label: "Seating Ready (0 conflicts)",
     cls: "border-emerald-300 bg-emerald-100/80 text-emerald-950",
     Icon: CheckCircle2,
     iconCls: "text-emerald-700",
