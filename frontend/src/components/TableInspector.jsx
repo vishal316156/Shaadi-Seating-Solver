@@ -52,7 +52,7 @@ export function TableInspector({ table, movedGuestIds, movedGuests }) {
                   )}
                 </div>
                 <div className="truncate text-[10px] text-slate-500">
-                  {guest.family} · {guest.priorityLabel}
+                  {guest.family} · {guest.priorityLabel?.replace(/^Tier \d+ · /, "")}
                 </div>
               </div>
 

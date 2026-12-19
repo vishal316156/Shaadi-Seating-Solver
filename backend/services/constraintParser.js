@@ -227,31 +227,22 @@ function extractGuestEntities(rawText, guests) {
   return { existingGuests, newGuests };
 }
 
-/**
- * Deterministic rule parser for instant, reliable live demos.
- */
-export function parseHostCommandDeterministic(commandText, guests) {
-  const text = (commandText || "").trim();
+function parseSingleClause(clauseText, guests) {
+  const text = (clauseText || "").trim();
   const lower = text.toLowerCase();
   const actions = [];
 
-  if (!text) {
-    return { actions, parserMode: "none", summary: "Empty command" };
-  }
+  if (!text) return { actions, summary: "" };
 
   // 1. Heater count change: e.g. "only 4 heated tables", "2 tables with heater"
   const heaterMatch = lower.match(/(?:only|set|make|keep)?\s*(\d+)\s*(?:tables?\s*(?:with)?\s*heater|heated\s*tables?)/i);
   if (heaterMatch) {
     const count = Math.max(1, Math.min(38, parseInt(heaterMatch[1], 10)));
     actions.push({ type: "SET_HEATED_TABLES", count });
-    return {
-      actions,
-      parserMode: "deterministic",
-      summary: `Heated tables set to ${count} (${count * 8} seats)`,
-    };
+    return { actions, summary: `Heated tables set to ${count} (${count * 8} seats)` };
   }
 
-  // 2. Late RSVP family arrival: e.g. "late rsvp 6 kapoor", "add 8 gupta guests, 1 wheelchair"
+  // 2. Late arrival family guests: e.g. "add 8 kapoor guests, 1 wheelchair"
   const rsvpMatch = lower.match(/(?:late\s*rsvp|add|arrived?)\s*(?:\+?\s*)?(\d+)\s*(?:new\s*)?([a-z]+)?\s*(?:guests?|family|members?)?/i);
   if (rsvpMatch) {
     const count = Math.max(1, Math.min(20, parseInt(rsvpMatch[1], 10)));
@@ -268,11 +259,7 @@ export function parseHostCommandDeterministic(commandText, guests) {
       wheelchairCount: wcMatch ? parseInt(wcMatch[1], 10) : lower.includes("wheelchair") ? 1 : 0,
       elderlyCount: elderlyMatch ? parseInt(elderlyMatch[1], 10) : lower.includes("elderly") ? 1 : 0,
     });
-    return {
-      actions,
-      parserMode: "deterministic",
-      summary: `Adding +${count} ${rawFamily} late RSVP guest(s)`,
-    };
+    return { actions, summary: `Adding +${count} ${rawFamily} guest(s)` };
   }
 
   const { existingGuests, newGuests } = extractGuestEntities(text, guests);
@@ -345,11 +332,39 @@ export function parseHostCommandDeterministic(commandText, guests) {
 
   return {
     actions,
-    parserMode: actions.length > 0 ? "deterministic" : "unmatched",
+    summary: actions.map((a) => a.label || a.type).join(" • "),
+  };
+}
+
+/**
+ * Deterministic multi-constraint parser for instant, reliable live demos.
+ */
+export function parseHostCommandDeterministic(commandText, guests) {
+  const text = (commandText || "").trim();
+  if (!text) {
+    return { actions: [], parserMode: "none", summary: "Empty command" };
+  }
+
+  const clauses = text
+    .split(/(?:;|\.)\s*|\s*,?\s+(?:and\s+(?=(?:keep|seat|put|place|add|make|give|move|separate)\b)|also\s+|while\s+)/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  const allActions = [];
+  const summaries = [];
+  for (const clause of clauses) {
+    const res = parseSingleClause(clause, guests);
+    allActions.push(...res.actions);
+    if (res.summary) summaries.push(res.summary);
+  }
+
+  return {
+    actions: allActions,
+    parserMode: allActions.length > 0 ? "deterministic" : "unmatched",
     summary:
-      actions.length > 0
-        ? actions.map((a) => a.label || `${a.type}`).join(" • ")
-        : "Try: 'Keep all four sons together with their mom', 'Keep two nieces with grandmother', or 'Make only 2 heated tables'.",
+      allActions.length > 0
+        ? summaries.join(" • ")
+        : "Try: 'Keep Mausaji and Buaji apart, and seat Mom with all four sons together'",
   };
 }
 

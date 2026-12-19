@@ -7,18 +7,20 @@ export const TOTAL_TABLES = 50;
 const WHEELCHAIR_TABLE_NUMS = new Set([1, 2, 5, 6, 13, 14, 17, 18, 25, 26]);
 
 /**
- * Build the 50-table winter pandal floor blueprint.
+ * Build the winter pandal floor blueprint (50 base tables x 8 = 400 seats, plus dynamic reserve tables T51+ if needed).
  * @param {number} heatedTableCount - How many front tables have radiant heaters (default 12 = 96 seats).
+ * @param {number} totalTables - Total tables to provision (minimum 50).
  */
-export function createTables(heatedTableCount = 12) {
+export function createTables(heatedTableCount = 12, totalTables = TOTAL_TABLES) {
   const clampedHeated = Math.max(1, Math.min(38, Number(heatedTableCount) || 12));
+  const tableCount = Math.max(TOTAL_TABLES, Number(totalTables) || TOTAL_TABLES);
   const tables = [];
 
-  for (let i = 1; i <= TOTAL_TABLES; i++) {
+  for (let i = 1; i <= tableCount; i++) {
     const id = `T${String(i).padStart(2, "0")}`;
     let zone = "standard";
     if (i <= clampedHeated) zone = "heated";
-    else if (i >= 39) zone = "drafty";
+    else if (i >= 39 && i <= 50) zone = "drafty";
 
     tables.push({
       id,
@@ -28,6 +30,7 @@ export function createTables(heatedTableCount = 12) {
       capacity: SEATS_PER_TABLE,
       zone, // "heated" | "standard" | "drafty"
       wheelchairAccessible: WHEELCHAIR_TABLE_NUMS.has(i),
+      isReserveTable: i > TOTAL_TABLES,
       guests: [],
     });
   }

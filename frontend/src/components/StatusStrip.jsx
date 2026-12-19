@@ -91,7 +91,7 @@ export function StatusStrip({
         </div>
 
         <span className="text-xs font-semibold text-slate-500">
-          {metrics.seatedCount}/400 · v{version}
+          {metrics.seatedCount}/{metrics.totalSeats || 400} · v{version}
         </span>
       </div>
       </div>

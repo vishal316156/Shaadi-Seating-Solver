@@ -4,7 +4,6 @@ export function DecisionSummary({
   metrics,
   rules,
   diff,
-  workflow,
   onSelectTable,
   onDeleteRule,
   onClearRules,
@@ -16,16 +15,9 @@ export function DecisionSummary({
 
   return (
     <div className="rounded-2xl border border-[#D8D0C3] bg-[#FBF9F5] p-3 shadow-sm">
-      <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-slate-800">
-        <span className="inline-flex items-center gap-1.5">
-          <Cpu className="h-3.5 w-3.5 text-[#2E4D8D]" />
-          <span>Solver Decisions</span>
-        </span>
-        {workflow?.mode === "step-functions" && (
-          <span className="rounded-md border border-[#C6D2EA] bg-[#EAF0FA] px-1.5 py-0.5 text-[9px] font-bold text-[#1F3A70]">
-            Step Functions
-          </span>
-        )}
+      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
+        <Cpu className="h-3.5 w-3.5 text-[#2E4D8D]" />
+        <span>Seating Summary</span>
       </div>
 
       <p
@@ -101,7 +93,7 @@ export function DecisionSummary({
       {movedGuests.length > 0 && (
         <div className="mt-2.5 border-t border-[#E6DFD3] pt-2.5">
           <div className="mb-1.5 text-[11px] font-bold text-emerald-900">
-            Last Re-Solve Diff ({movedGuests.length} moved)
+            Seats Shifted ({movedGuests.length})
           </div>
           <div className="max-h-28 space-y-1 overflow-y-auto pr-1">
             {movedGuests.slice(0, 8).map((m) => (

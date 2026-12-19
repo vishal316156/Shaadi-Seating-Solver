@@ -6,7 +6,7 @@
 // 4) Run 1-Swap Repair if any solo high-priority guest misses Heated access
 // 5) Compute exact diff vs previous plan (minimum seats moved) + conflict/scarcity report
 
-import { computePriorityScore, createTables, getPriorityLabel } from "../models/venueModel.js";
+import { computePriorityScore, createTables, getPriorityLabel, SEATS_PER_TABLE, TOTAL_TABLES } from "../models/venueModel.js";
 
 function buildRivalMap(rules) {
   const rivals = new Map();
@@ -124,7 +124,8 @@ function scoreTableForUnit(unit, table, prevAssignments, guestById, togetherFami
  */
 export function solveSeating({ guests, rules, config, assignments: prevAssignments = {} }) {
   const start = performance.now();
-  const tables = createTables(config?.heatedTableCount || 12);
+  const neededTables = Math.max(TOTAL_TABLES, Math.ceil(guests.length / SEATS_PER_TABLE));
+  const tables = createTables(config?.heatedTableCount || 12, neededTables);
   const tableById = new Map(tables.map((t) => [t.id, t]));
   const guestById = new Map();
 
@@ -360,6 +361,8 @@ export function solveSeating({ guests, rules, config, assignments: prevAssignmen
     assignments: newAssignments,
     metrics: {
       totalGuests: normalizedGuests.length,
+      totalTables: tables.length,
+      totalSeats: tables.length * SEATS_PER_TABLE,
       seatedCount: normalizedGuests.length - unassigned.length,
       unassignedCount: unassigned.length,
       heatedUsed,

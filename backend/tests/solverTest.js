@@ -125,13 +125,16 @@ async function runTests() {
   assert.notEqual(rajT, mukT);
   assert.notEqual(surT, mukT);
 
-  // 10. Late RSVP capacity cap + 400-guest ID-collision regression
+  // 10. Late RSVP fills 400 and auto-opens Reserve Table T51 when exceeded + 400-guest ID-collision regression
+  await handleResetPlan("test-plan");
   const afterRsvp = await handleHostCommand("test-plan", "Late RSVP 8 Kapoor guests, 1 wheelchair");
   assert.equal(afterRsvp.metrics.seatedCount, 400);
+  assert.equal(afterRsvp.tables.length, 50);
   assert.equal(afterRsvp.metrics.hardConflictCount, 0);
   const repeatRsvp = await handleHostCommand("test-plan", "Late RSVP 8 Kapoor guests, 1 wheelchair");
-  assert.equal(repeatRsvp.metrics.seatedCount, 400);
-  assert.equal(repeatRsvp.metrics.hardConflictCount, 0);
+  assert.equal(repeatRsvp.metrics.seatedCount, 408, "Second Late RSVP opens Reserve Table T51 for 408 guests");
+  assert.equal(repeatRsvp.tables.length, 51, "Expected 51 tables after exceeding 400 guests");
+  assert.equal(repeatRsvp.metrics.hardConflictCount, 0, "Zero conflicts after opening Reserve Table T51");
 
   // Chain multiple new-guest commands while hall is already full at 400/400
   const r11 = await handleHostCommand("test-plan", "Keep Om and Harshvardhan together");
@@ -155,12 +158,33 @@ async function runTests() {
     assert.ok(mom400Table.seatDetails.some((g) => g.name === `Son ${i}`), `Son ${i} sits with Mom at 400 cap`);
   }
 
-  // 11. Hinglish command support ("Dadi aur kids ko ek saath baithao")
+  // 11. Hinglish & Multi-constraint compound sentences
   await handleResetPlan("test-plan");
-  const hinglishRes = await handleHostCommand("test-plan", "Dadi aur kids ko ek saath baithao");
+  const hinglishRes = await handleHostCommand(
+    "test-plan",
+    "Dadi aur kids ko ek saath baithao, and add 8 Kapoor guests with 1 wheelchair"
+  );
   const hinglishTable = findGuestTable(hinglishRes, "Dadi");
   assert.ok(hinglishTable.seatDetails.some((g) => g.name.includes("Kids")), "Hinglish must group Dadi and Kids");
   assert.equal(hinglishTable.zone, "heated");
+  assert.equal(hinglishRes.metrics.seatedCount, 400, "Second clause must add 8 Kapoor guests");
+  assert.equal(hinglishRes.metrics.hardConflictCount, 0);
+
+  await handleResetPlan("test-plan");
+  const compoundRes = await handleHostCommand(
+    "test-plan",
+    "Keep Mausaji and Buaji apart, and seat Mom with all four sons together"
+  );
+  assert.equal(compoundRes.metrics.hardConflictCount, 0);
+  assert.notEqual(
+    findGuestTable(compoundRes, "Mausaji").id,
+    findGuestTable(compoundRes, "Buaji").id,
+    "Mausaji and Buaji must be separated"
+  );
+  const compMomTable = findGuestTable(compoundRes, "Mom");
+  for (let i = 1; i <= 4; i++) {
+    assert.ok(compMomTable.seatDetails.some((g) => g.name === `Son ${i}`));
+  }
 
   const fetched = await getInitialOrSavedPlan("test-plan");
   assert.ok(fetched.version >= 2);

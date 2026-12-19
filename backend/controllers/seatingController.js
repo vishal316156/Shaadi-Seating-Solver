@@ -114,17 +114,13 @@ function applyActionsToPlan(plan, actions) {
       nextConfig.heatedTableCount = Math.max(1, Math.min(38, Number(action.count) || 12));
       appliedLabels.push(`Heated tables set to ${nextConfig.heatedTableCount} (${nextConfig.heatedTableCount * 8} seats)`);
     } else if (action.type === "ADD_LATE_RSVP") {
-      const requested = Math.max(1, Math.min(20, Number(action.count) || 6));
-      const openSeats = MAX_VENUE_SEATS - nextGuests.length;
-      if (openSeats <= 0) {
-        blockedReason = "Hall already at 400/400 capacity — click Reset v1 before adding another Late RSVP.";
-        continue;
-      }
-
-      const count = Math.min(requested, openSeats);
+      const count = Math.max(1, Math.min(20, Number(action.count) || 6));
       let wcLeft = Number(action.wheelchairCount) || 0;
       let elLeft = Number(action.elderlyCount) || 0;
       const family = action.family || "Kapoor";
+      const existingNewOffset = nextGuests.filter((g) =>
+        g.name.toLowerCase().startsWith(`${family.toLowerCase()} new guest `)
+      ).length;
 
       for (let i = 1; i <= count; i++) {
         const needsWheelchair = wcLeft > 0;
@@ -135,7 +131,7 @@ function applyActionsToPlan(plan, actions) {
         const id = nextNumericId(nextGuests, "G");
         const newGuest = {
           id,
-          name: `${family} Late RSVP ${i}`,
+          name: `${family} New Guest ${existingNewOffset + i}`,
           family,
           ageGroup,
           needsWheelchair,
@@ -148,14 +144,19 @@ function applyActionsToPlan(plan, actions) {
         nextGuests.push(newGuest);
       }
 
+      const nextTotalTables = Math.max(TOTAL_TABLES, Math.ceil(nextGuests.length / SEATS_PER_TABLE));
+      nextConfig.totalSeats = nextTotalTables * SEATS_PER_TABLE;
+
       nextRules.push({
         id: nextNumericId(nextRules, "R"),
         type: "MUST_TOGETHER",
         family,
-        label: `Late RSVP: Keep ${family} group together`,
+        label: `Keep ${family} group together`,
         source: "host",
       });
-      appliedLabels.push(`Added +${count} ${family} late RSVP guest(s)`);
+      const reserveNote =
+        nextTotalTables > TOTAL_TABLES ? ` (opened Reserve Table T${nextTotalTables})` : "";
+      appliedLabels.push(`Added +${count} ${family} guest(s)${reserveNote}`);
     } else if (action.type === "MUST_APART" || action.type === "MUST_APART_GROUP") {
       const allIds = [...(action.guestIds || [])];
       if (action.guestAId) allIds.push(action.guestAId);

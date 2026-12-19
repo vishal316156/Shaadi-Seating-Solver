@@ -13,20 +13,16 @@ export const DRAFTY_SECTION = {
 
 export const DEMO_PROMPTS = [
   {
-    label: "Heater Shortage (2 Tables)",
-    command: "Make only 2 heated tables",
+    label: "Keep Mausaji and Buaji apart, and seat Mom with all four sons together",
+    command: "Keep Mausaji and Buaji apart, and seat Mom with all four sons together",
   },
   {
-    label: "Put Kids with Grandmother",
-    command: "Put kids with grandmother",
+    label: "Seat Suresh and Mukesh Uncle with grandmother near a heated wheelchair table",
+    command: "Seat Suresh and Mukesh Uncle with grandmother near a heated wheelchair table",
   },
   {
-    label: "Late RSVP +8 (1 Wheelchair)",
-    command: "Late RSVP 8 Kapoor guests, 1 wheelchair",
-  },
-  {
-    label: "Separate Mausaji & Buaji",
-    command: "Keep Mausaji and Buaji apart",
+    label: "Dadi aur kids ko ek saath baithao, and add 8 Kapoor guests with 1 wheelchair",
+    command: "Dadi aur kids ko ek saath baithao, and add 8 Kapoor guests with 1 wheelchair",
   },
 ];
 

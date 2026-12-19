@@ -142,6 +142,8 @@ export function VenueFloorMap({
 
   const draftyTables = tables.filter((t) => t.zone === "drafty");
   const heatedCount = indoorTables.filter((t) => t.zone === "heated").length;
+  const normalCount = indoorTables.length - heatedCount;
+  const indoorSeats = indoorTables.length * 8;
 
   return (
     <div className="space-y-4">
@@ -157,10 +159,7 @@ export function VenueFloorMap({
 
           <div className="flex items-center gap-2 text-xs font-bold">
             <span className="rounded-full border border-amber-300 bg-amber-100/80 px-2.5 py-0.5 text-amber-950">
-              {heatedCount} Heated
-            </span>
-            <span className="rounded-full border border-[#CFC7B9] bg-[#E7E1D6] px-2.5 py-0.5 text-slate-800">
-              {indoorTables.length} Indoor Tables
+              {heatedCount} Heated + {normalCount} Normal = {indoorTables.length} Tables ({indoorSeats} seats)
             </span>
           </div>
         </div>

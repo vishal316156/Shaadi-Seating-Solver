@@ -27,7 +27,7 @@ export function HostCommandBar({
               type="text"
               value={commandInput}
               onChange={(e) => setCommandInput(e.target.value)}
-              placeholder='Type rule in English or Hinglish: "Keep Suresh and Mukesh Uncle with grandmother" or "Dadi aur kids ko ek saath baithao"'
+              placeholder='e.g. "Keep Mausaji and Buaji apart" or "Dadi aur kids ko ek saath baithao"'
               className="w-full rounded-xl border-2 border-[#94A6C4] bg-white py-2.5 pr-4 pl-10 text-sm font-medium text-slate-900 shadow-xs placeholder:text-slate-500 focus:border-[#2E4D8D] focus:ring-2 focus:ring-[#2E4D8D]/20 focus:outline-none"
             />
           </div>
@@ -66,30 +66,25 @@ export function HostCommandBar({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-slate-500">Quick Demos:</span>
+        <span className="text-xs font-semibold text-slate-600">Try:</span>
         {DEMO_PROMPTS.map((item) => (
           <button
             key={item.label}
             type="button"
             disabled={busy}
             onClick={() => onRunCommand(item.command)}
-            className="cursor-pointer rounded-lg border border-[#D5CCBD] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:border-[#2E4D8D] hover:bg-[#EDF1F8] hover:text-[#2E4D8D] active:scale-[0.99]"
+            className="cursor-pointer rounded-lg border border-[#C8BFB0] bg-white px-3 py-1.5 text-left text-xs font-semibold text-slate-800 shadow-2xs transition hover:border-[#2E4D8D] hover:bg-[#EDF1F8] hover:text-[#2E4D8D] active:scale-[0.99]"
           >
             {item.label}
           </button>
         ))}
-
-        {lastFeedback && (
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#C6D2EA] bg-[#EAF0FA] px-3 py-1 text-xs font-semibold text-[#1F3A70]">
-            {lastFeedback.parserMode === "bedrock" && (
-              <span className="rounded bg-[#2E4D8D] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                Bedrock
-              </span>
-            )}
-            <span>{lastFeedback.summary}</span>
-          </span>
-        )}
       </div>
+
+      {lastFeedback && (
+        <div className="mt-2.5 rounded-lg border border-[#C6D2EA] bg-[#EAF0FA] px-3 py-1.5 text-xs font-semibold text-[#1F3A70]">
+          {lastFeedback.summary}
+        </div>
+      )}
     </div>
   );
 }

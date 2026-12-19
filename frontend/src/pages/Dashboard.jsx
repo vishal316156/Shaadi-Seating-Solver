@@ -47,7 +47,7 @@ export function Dashboard() {
                 Shaadi Seating Solver
               </h1>
               <span className="text-xs font-semibold text-slate-500">
-                400 guests · 50 tables
+                {plan ? `${plan.metrics.seatedCount} guests · ${plan.tables.length} tables` : "400 guests · 50 tables"}
               </span>
             </div>
           </div>
@@ -140,7 +140,6 @@ export function Dashboard() {
                     metrics={plan.metrics}
                     rules={plan.rules}
                     diff={plan.diff}
-                    workflow={plan.workflow}
                     onSelectTable={setSelectedTableId}
                     onDeleteRule={deleteRule}
                     onClearRules={clearAllRules}
