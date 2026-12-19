@@ -123,7 +123,20 @@ function applyActionsToPlan(plan, actions) {
         g.name.toLowerCase().startsWith(`${family.toLowerCase()} new guest `)
       ).length;
 
+      let addedCount = 0;
       for (let i = 1; i <= count; i++) {
+        if (nextGuests.length >= MAX_VENUE_SEATS) {
+          let fillerIdx = nextGuests.findIndex((g) => g.priorityScore <= 10 && g.name.includes("Guest "));
+          if (fillerIdx === -1) {
+            fillerIdx = nextGuests.findIndex((g) => g.priorityScore <= 10 && !g.isLateRsvp);
+          }
+          if (fillerIdx === -1) {
+            blockedReason = `Venue is at full capacity (${MAX_VENUE_SEATS} seats across ${TOTAL_TABLES} tables).`;
+            break;
+          }
+          nextGuests.splice(fillerIdx, 1);
+        }
+
         const needsWheelchair = wcLeft > 0;
         const ageGroup = elLeft > 0 || needsWheelchair ? "elderly" : i <= 2 ? "senior" : "adult";
         if (wcLeft > 0) wcLeft--;
@@ -144,21 +157,21 @@ function applyActionsToPlan(plan, actions) {
         newGuest.priorityScore = computePriorityScore(newGuest);
         nextGuests.push(newGuest);
         affectedGuestIds.add(id);
+        addedCount++;
       }
 
-      const nextTotalTables = Math.max(TOTAL_TABLES, Math.ceil(nextGuests.length / SEATS_PER_TABLE));
-      nextConfig.totalSeats = nextTotalTables * SEATS_PER_TABLE;
+      nextConfig.totalSeats = MAX_VENUE_SEATS;
 
-      nextRules.push({
-        id: nextNumericId(nextRules, "R"),
-        type: "MUST_TOGETHER",
-        family,
-        label: `Keep ${family} group together`,
-        source: "host",
-      });
-      const reserveNote =
-        nextTotalTables > TOTAL_TABLES ? ` (opened Reserve Table T${nextTotalTables})` : "";
-      appliedLabels.push(`Added +${count} ${family} guest(s)${reserveNote}`);
+      if (addedCount > 0) {
+        nextRules.push({
+          id: nextNumericId(nextRules, "R"),
+          type: "MUST_TOGETHER",
+          family,
+          label: `Keep ${family} group together`,
+          source: "host",
+        });
+      }
+      if (addedCount > 0) appliedLabels.push(`Added +${addedCount} ${family} guest(s)`);
     } else if (action.type === "MUST_APART" || action.type === "MUST_APART_GROUP") {
       const allIds = [...(action.guestIds || [])];
       if (action.guestAId) allIds.push(action.guestAId);

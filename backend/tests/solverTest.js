@@ -132,9 +132,9 @@ async function runTests() {
   assert.equal(afterRsvp.tables.length, 50);
   assert.equal(afterRsvp.metrics.hardConflictCount, 0);
   const repeatRsvp = await handleHostCommand("test-plan", "Late RSVP 8 Kapoor guests, 1 wheelchair");
-  assert.equal(repeatRsvp.metrics.seatedCount, 408, "Second Late RSVP opens Reserve Table T51 for 408 guests");
-  assert.equal(repeatRsvp.tables.length, 51, "Expected 51 tables after exceeding 400 guests");
-  assert.equal(repeatRsvp.metrics.hardConflictCount, 0, "Zero conflicts after opening Reserve Table T51");
+  assert.equal(repeatRsvp.metrics.seatedCount, 400, "Second Late RSVP must never overflow 400 seats");
+  assert.equal(repeatRsvp.tables.length, 50, "Table count must remain capped at 50 tables");
+  assert.equal(repeatRsvp.metrics.hardConflictCount, 0, "Zero conflicts at 400-seat cap");
 
   // Chain multiple new-guest commands while hall is already full at 400/400
   const r11 = await handleHostCommand("test-plan", "Keep Om and Harshvardhan together");
