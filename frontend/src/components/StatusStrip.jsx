@@ -1,12 +1,20 @@
 import { AlertCircle, CheckCircle2, GitCompareArrows, Search } from "lucide-react";
 
-export function StatusStrip({ metrics, version, searchQuery, setSearchQuery }) {
+export function StatusStrip({
+  metrics,
+  version,
+  searchQuery,
+  setSearchQuery,
+  searchMatches,
+  onSelectTable,
+}) {
   if (!metrics) return null;
 
   const hasViolations = metrics.hardConflictCount > 0;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8D0C3] bg-gradient-to-r from-[#FBF9F5] via-[#F7F4ED] to-[#F3F5F8] px-4 py-3 shadow-sm">
+    <div className="space-y-2 rounded-2xl border border-[#D8D0C3] bg-gradient-to-r from-[#FBF9F5] via-[#F7F4ED] to-[#F3F5F8] px-4 py-3 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
       {/* Visible Seat Legend */}
       <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-800">
         <span className="inline-flex items-center gap-2">
@@ -69,6 +77,27 @@ export function StatusStrip({ metrics, version, searchQuery, setSearchQuery }) {
           {metrics.seatedCount}/400 · v{version}
         </span>
       </div>
+      </div>
+
+      {searchQuery.trim().length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E6DFD3] pt-2 text-xs">
+          <span className="font-semibold text-slate-600">Matches:</span>
+          {searchMatches?.length > 0 ? (
+            searchMatches.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => onSelectTable(m.tableId)}
+                className="cursor-pointer rounded-lg border border-[#C6D2EA] bg-[#EAF0FA] px-2.5 py-0.5 font-semibold text-[#1F3A70] transition hover:border-[#2E4D8D] hover:bg-[#dce6f7]"
+              >
+                {m.label} → {m.tableId}
+              </button>
+            ))
+          ) : (
+            <span className="text-slate-500">No guest or table found</span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

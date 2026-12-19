@@ -1,4 +1,4 @@
-import { RotateCcw, Sparkles } from "lucide-react";
+import { Download, RotateCcw, Sparkles } from "lucide-react";
 import { seatingApi } from "../api/seatingApi";
 import { DecisionSummary } from "../components/DecisionSummary";
 import { HostCommandBar } from "../components/HostCommandBar";
@@ -24,9 +24,11 @@ export function Dashboard() {
     movedTableIds,
     movedGuestIds,
     matchingTableIds,
+    searchMatches,
     runCommand,
     updateHeaterCount,
     resetAll,
+    exportCsv,
     reload,
   } = useSeatingController();
 
@@ -48,14 +50,25 @@ export function Dashboard() {
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={resetAll}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#CFC6B8] bg-[#FBF9F5] px-3 py-1 text-xs font-semibold text-slate-800 shadow-xs transition hover:border-[#2E4D8D] hover:bg-[#EDF1F8] hover:text-[#2E4D8D] disabled:opacity-50"
-          >
-            <RotateCcw className="h-3 w-3" /> Reset v1
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!plan || busy}
+              onClick={exportCsv}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#C6D2EA] bg-[#EAF0FA] px-3 py-1 text-xs font-semibold text-[#1F3A70] shadow-xs transition hover:border-[#2E4D8D] hover:bg-[#dce6f7] disabled:opacity-50"
+            >
+              <Download className="h-3 w-3" /> Export CSV
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={resetAll}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#CFC6B8] bg-[#FBF9F5] px-3 py-1 text-xs font-semibold text-slate-800 shadow-xs transition hover:border-[#2E4D8D] hover:bg-[#EDF1F8] hover:text-[#2E4D8D] disabled:opacity-50"
+            >
+              <RotateCcw className="h-3 w-3" /> Reset v1
+            </button>
+          </div>
         </div>
       </header>
 
@@ -99,6 +112,8 @@ export function Dashboard() {
                 version={plan.version}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
+                searchMatches={searchMatches}
+                onSelectTable={setSelectedTableId}
               />
 
               <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_272px]">
@@ -119,7 +134,12 @@ export function Dashboard() {
                     movedGuestIds={movedGuestIds}
                     movedGuests={plan.diff?.movedGuests}
                   />
-                  <DecisionSummary metrics={plan.metrics} rules={plan.rules} />
+                  <DecisionSummary
+                    metrics={plan.metrics}
+                    rules={plan.rules}
+                    diff={plan.diff}
+                    onSelectTable={setSelectedTableId}
+                  />
                 </aside>
               </div>
             </>

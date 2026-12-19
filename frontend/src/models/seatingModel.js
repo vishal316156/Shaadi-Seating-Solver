@@ -29,3 +29,27 @@ export const DEMO_PROMPTS = [
     command: "Keep Mausaji and Buaji apart",
   },
 ];
+
+function csvCell(val) {
+  const s = String(val ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function buildSeatingCsv(plan) {
+  if (!plan?.tables) return "";
+  const rows = [["Table", "Zone", "Wheelchair_Aisle", "Seat_No", "Guest_Name", "Family", "Priority_Tier"]];
+  for (const t of plan.tables) {
+    t.seatDetails.forEach((g, idx) => {
+      rows.push([
+        t.id,
+        t.zone,
+        t.wheelchairAccessible ? "Yes" : "No",
+        idx + 1,
+        g.name,
+        g.family,
+        g.priorityLabel,
+      ]);
+    });
+  }
+  return rows.map((r) => r.map(csvCell).join(",")).join("\n");
+}

@@ -1,7 +1,9 @@
-import { AlertTriangle, CheckCircle2, Cpu } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Cpu } from "lucide-react";
 
-export function DecisionSummary({ metrics, rules }) {
+export function DecisionSummary({ metrics, rules, diff, onSelectTable }) {
   if (!metrics) return null;
+
+  const movedGuests = diff?.movedGuests || [];
 
   return (
     <div className="rounded-2xl border border-[#D8D0C3] bg-[#FBF9F5] p-3 shadow-sm">
@@ -51,6 +53,29 @@ export function DecisionSummary({ metrics, rules }) {
           ))}
         </div>
       </div>
+
+      {movedGuests.length > 0 && (
+        <div className="mt-2.5 border-t border-[#E6DFD3] pt-2.5">
+          <div className="mb-1.5 text-[11px] font-bold text-emerald-900">
+            Last Re-Solve Diff ({movedGuests.length} moved)
+          </div>
+          <div className="max-h-28 space-y-1 overflow-y-auto pr-1">
+            {movedGuests.slice(0, 8).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onSelectTable(m.to)}
+                className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/70 px-2 py-1 text-left text-[11px] text-emerald-950 transition hover:border-emerald-400"
+              >
+                <span className="truncate font-medium">{m.name}</span>
+                <span className="ml-2 inline-flex shrink-0 items-center gap-0.5 font-bold">
+                  {m.from} <ArrowRight className="h-2.5 w-2.5" /> {m.to}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

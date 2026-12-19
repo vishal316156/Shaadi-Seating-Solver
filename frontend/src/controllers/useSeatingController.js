@@ -1,6 +1,7 @@
 // Frontend Controller: owns UI state, API actions, search filtering, and live diff highlights
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { seatingApi } from "../api/seatingApi";
+import { buildSeatingCsv } from "../models/seatingModel";
 
 export function useSeatingController() {
   const [plan, setPlan] = useState(null);
@@ -133,6 +134,37 @@ export function useSeatingController() {
     return set;
   }, [plan, searchQuery]);
 
+  const searchMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q || !plan?.tables) return [];
+    const results = [];
+    for (const t of plan.tables) {
+      if (t.id.toLowerCase().includes(q)) {
+        results.push({ key: t.id, label: `Table ${t.id}`, tableId: t.id, zone: t.zone });
+      }
+      for (const g of t.seatDetails) {
+        if (g.name.toLowerCase().includes(q) || g.family.toLowerCase().includes(q)) {
+          results.push({ key: g.id, label: g.name, tableId: t.id, zone: t.zone });
+        }
+        if (results.length >= 6) return results;
+      }
+      if (results.length >= 6) return results;
+    }
+    return results;
+  }, [plan, searchQuery]);
+
+  const exportCsv = useCallback(() => {
+    if (!plan) return;
+    const csv = buildSeatingCsv(plan);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `shaadi-seating-plan-v${plan.version || 1}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [plan]);
+
   const selectedTable = useMemo(() => {
     if (!plan?.tables) return null;
     return plan.tables.find((t) => t.id === selectedTableId) || plan.tables[0];
@@ -154,9 +186,11 @@ export function useSeatingController() {
     movedTableIds,
     movedGuestIds,
     matchingTableIds,
+    searchMatches,
     runCommand,
     updateHeaterCount,
     resetAll,
+    exportCsv,
     reload: loadPlan,
   };
 }
