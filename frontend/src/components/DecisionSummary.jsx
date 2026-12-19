@@ -1,15 +1,22 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, Cpu } from "lucide-react";
 
-export function DecisionSummary({ metrics, rules, diff, onSelectTable }) {
+export function DecisionSummary({ metrics, rules, diff, workflow, onSelectTable }) {
   if (!metrics) return null;
 
   const movedGuests = diff?.movedGuests || [];
 
   return (
     <div className="rounded-2xl border border-[#D8D0C3] bg-[#FBF9F5] p-3 shadow-sm">
-      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-800">
-        <Cpu className="h-3.5 w-3.5 text-[#2E4D8D]" />
-        <span>Solver Decisions</span>
+      <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-slate-800">
+        <span className="inline-flex items-center gap-1.5">
+          <Cpu className="h-3.5 w-3.5 text-[#2E4D8D]" />
+          <span>Solver Decisions</span>
+        </span>
+        {workflow?.mode === "step-functions" && (
+          <span className="rounded-md border border-[#C6D2EA] bg-[#EAF0FA] px-1.5 py-0.5 text-[9px] font-bold text-[#1F3A70]">
+            Step Functions
+          </span>
+        )}
       </div>
 
       <p

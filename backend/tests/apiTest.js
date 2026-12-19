@@ -61,7 +61,40 @@ async function runApiTests() {
   assert.equal(resetData.version, 1);
   assert.equal(resetData.metrics.hardConflictCount, 0);
 
-  console.log("ALL 8 API HANDLER CONTRACT TESTS PASSED");
+  // 9. Step Functions workflow dispatch tests (ParseRule -> SolveSeating -> CheckConflicts -> Audit)
+  const pClean = await handler({
+    step: "parse",
+    planId: "sfn-test-plan",
+    commandText: "Keep all four sons together with their mom",
+  });
+  assert.equal(pClean.hasActions, true);
+  const sClean = await handler({ step: "solve", planId: "sfn-test-plan", parsed: pClean.parsed });
+  assert.equal(sClean.hardConflictCount, 0);
+  const aClean = await handler({
+    step: "audit",
+    planId: "sfn-test-plan",
+    auditStatus: "VERIFIED_CLEAN",
+    solveResult: sClean,
+  });
+  assert.equal(aClean.auditStatus, "VERIFIED_CLEAN");
+
+  // Conflict branch via Step Functions dispatch
+  const pConflict = await handler({
+    step: "parse",
+    planId: "sfn-test-plan",
+    commandText: "Keep Rajesh Uncle and Suresh Uncle together",
+  });
+  const sConflict = await handler({ step: "solve", planId: "sfn-test-plan", parsed: pConflict.parsed });
+  assert.ok(sConflict.hardConflictCount >= 1);
+  const aConflict = await handler({
+    step: "audit",
+    planId: "sfn-test-plan",
+    auditStatus: "CONFLICT_FLAGGED",
+    solveResult: sConflict,
+  });
+  assert.equal(aConflict.auditStatus, "CONFLICT_FLAGGED");
+
+  console.log("ALL 10 API & STEP FUNCTIONS CONTRACT TESTS PASSED");
 }
 
 runApiTests().catch((err) => {

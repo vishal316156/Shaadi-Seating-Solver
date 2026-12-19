@@ -6,7 +6,7 @@ import { solveSeating } from "../services/seatingSolver.js";
 
 const MAX_VENUE_SEATS = SEATS_PER_TABLE * TOTAL_TABLES;
 
-function buildResponsePayload(plan, solved, parsed = null) {
+function buildResponsePayload(plan, solved, parsed = null, workflow = null) {
   return {
     version: plan.version,
     config: plan.config,
@@ -16,6 +16,7 @@ function buildResponsePayload(plan, solved, parsed = null) {
     metrics: solved.metrics,
     diff: solved.diff,
     parsed,
+    workflow,
   };
 }
 
@@ -282,19 +283,7 @@ function applyActionsToPlan(plan, actions) {
   return { nextGuests, nextRules, nextConfig, appliedLabels, blockedReason };
 }
 
-export async function handleHostCommand(planId = "default-shaadi", commandText = "") {
-  let plan = await getPlan(planId);
-  if (!plan) {
-    await getInitialOrSavedPlan(planId);
-    plan = await getPlan(planId);
-  }
-
-  const parsed = await parseHostCommand(commandText, plan.guests);
-  if (parsed.actions.length === 0) {
-    const solved = solveSeating(plan);
-    return buildResponsePayload(plan, solved, parsed);
-  }
-
+async function executeSolveStep(planId, plan, parsed) {
   const { nextGuests, nextRules, nextConfig, appliedLabels, blockedReason } = applyActionsToPlan(
     plan,
     parsed.actions
@@ -302,11 +291,11 @@ export async function handleHostCommand(planId = "default-shaadi", commandText =
 
   if (appliedLabels.length === 0 && blockedReason) {
     const solved = solveSeating(plan);
-    return buildResponsePayload(plan, solved, {
-      ...parsed,
-      parserMode: "blocked",
-      summary: blockedReason,
-    });
+    return {
+      blocked: true,
+      solved,
+      parsedOut: { ...parsed, parserMode: "blocked", summary: blockedReason },
+    };
   }
 
   const solved = solveSeating({
@@ -315,26 +304,6 @@ export async function handleHostCommand(planId = "default-shaadi", commandText =
     config: nextConfig,
     assignments: plan.assignments,
   });
-
-  const nextPlan = {
-    config: nextConfig,
-    guests: nextGuests,
-    rules: nextRules,
-    assignments: solved.assignments,
-    version: plan.version + 1,
-    history: [
-      {
-        version: plan.version + 1,
-        action: appliedLabels.join(" • "),
-        movedCount: solved.metrics.movedCount,
-        newlySeatedCount: solved.metrics.newlySeatedCount,
-        heatedUsed: `${solved.metrics.heatedUsed}/${solved.metrics.heatedCapacity}`,
-        conflicts: solved.metrics.hardConflictCount,
-        timestamp: new Date().toISOString(),
-      },
-      ...plan.history,
-    ].slice(0, 12),
-  };
 
   // Find focus table so the frontend automatically inspects the newly updated table
   let focusTableId = null;
@@ -357,12 +326,142 @@ export async function handleHostCommand(planId = "default-shaadi", commandText =
     focusTableId = solved.diff.newlySeated[0].to;
   }
 
-  await savePlan(planId, nextPlan);
-  return buildResponsePayload(nextPlan, solved, {
+  const parsedOut = {
     ...parsed,
     appliedLabels,
     focusTableId,
     summary: blockedReason || focusDetail || appliedLabels.join(" • "),
+  };
+
+  const nextPlan = {
+    config: nextConfig,
+    guests: nextGuests,
+    rules: nextRules,
+    assignments: solved.assignments,
+    lastDiff: solved.diff,
+    version: plan.version + 1,
+    history: [
+      {
+        version: plan.version + 1,
+        action: appliedLabels.join(" • "),
+        movedCount: solved.metrics.movedCount,
+        newlySeatedCount: solved.metrics.newlySeatedCount,
+        heatedUsed: `${solved.metrics.heatedUsed}/${solved.metrics.heatedCapacity}`,
+        conflicts: solved.metrics.hardConflictCount,
+        timestamp: new Date().toISOString(),
+      },
+      ...plan.history,
+    ].slice(0, 12),
+  };
+
+  await savePlan(planId, nextPlan);
+  return { blocked: false, nextPlan, solved, parsedOut };
+}
+
+/**
+ * Step Functions Task Dispatcher (ParseRule -> SolveSeating -> CheckConflicts -> Audit).
+ */
+export async function handleStepExecution(event) {
+  const planId = event.planId || "default-shaadi";
+  let plan = await getPlan(planId);
+  if (!plan) {
+    await getInitialOrSavedPlan(planId);
+    plan = await getPlan(planId);
+  }
+
+  if (event.step === "parse") {
+    const parsed = await parseHostCommand(event.commandText || "", plan.guests);
+    return { parsed, hasActions: parsed.actions.length > 0 };
+  }
+
+  if (event.step === "solve") {
+    const result = await executeSolveStep(planId, plan, event.parsed || { actions: [] });
+    return {
+      blocked: result.blocked,
+      hardConflictCount: result.solved.metrics.hardConflictCount,
+      version: result.nextPlan?.version || plan.version,
+      parsedOut: result.parsedOut,
+    };
+  }
+
+  if (event.step === "audit") {
+    const auditStatus = event.auditStatus || "VERIFIED_CLEAN";
+    if (plan.history?.[0]) {
+      plan.history[0].auditStatus = auditStatus;
+      await savePlan(planId, plan);
+    }
+    return {
+      auditStatus,
+      version: plan.version,
+      hardConflictCount: event.solveResult?.hardConflictCount ?? 0,
+      parsedOut: event.solveResult?.parsedOut || null,
+    };
+  }
+
+  throw new Error(`Unknown Step Functions task step: ${event.step}`);
+}
+
+export async function handleHostCommand(planId = "default-shaadi", commandText = "") {
+  let plan = await getPlan(planId);
+  if (!plan) {
+    await getInitialOrSavedPlan(planId);
+    plan = await getPlan(planId);
+  }
+  if (process.env.STEP_FUNCTIONS_ARN) {
+    try {
+      const { SFNClient, StartSyncExecutionCommand } = await import("@aws-sdk/client-sfn");
+      const sfnClient = new SFNClient({});
+      const execRes = await sfnClient.send(
+        new StartSyncExecutionCommand({
+          stateMachineArn: process.env.STEP_FUNCTIONS_ARN,
+          input: JSON.stringify({ planId, commandText }),
+        })
+      );
+
+      if (execRes.status === "SUCCEEDED" && execRes.output) {
+        const sfnOut = JSON.parse(execRes.output);
+        const updatedPlan = (await getPlan(planId)) || plan;
+        const solvedView = solveSeating(updatedPlan);
+        if (updatedPlan.lastDiff) {
+          solvedView.diff = updatedPlan.lastDiff;
+          solvedView.metrics.movedCount = updatedPlan.lastDiff.movedGuests?.length || 0;
+          solvedView.metrics.newlySeatedCount = updatedPlan.lastDiff.newlySeated?.length || 0;
+        }
+        return buildResponsePayload(
+          updatedPlan,
+          solvedView,
+          sfnOut.parsedOut || sfnOut.parseResult?.parsed || null,
+          {
+            mode: "step-functions",
+            auditStatus: sfnOut.auditStatus || "NO_OP",
+            executionArn: execRes.executionArn,
+          }
+        );
+      }
+    } catch {
+      // Seamless fallback to in-process pipeline if Step Functions permission/quota fails
+    }
+  }
+
+  const parsed = await parseHostCommand(commandText, plan.guests);
+  if (parsed.actions.length === 0) {
+    const solved = solveSeating(plan);
+    return buildResponsePayload(plan, solved, parsed, { mode: "pipeline", auditStatus: "NO_OP" });
+  }
+
+  const stepRes = await executeSolveStep(planId, plan, parsed);
+  if (stepRes.blocked) {
+    return buildResponsePayload(plan, stepRes.solved, stepRes.parsedOut, {
+      mode: "pipeline",
+      auditStatus: "BLOCKED",
+    });
+  }
+
+  const auditStatus =
+    stepRes.solved.metrics.hardConflictCount === 0 ? "VERIFIED_CLEAN" : "CONFLICT_FLAGGED";
+  return buildResponsePayload(stepRes.nextPlan, stepRes.solved, stepRes.parsedOut, {
+    mode: "pipeline",
+    auditStatus,
   });
 }
 

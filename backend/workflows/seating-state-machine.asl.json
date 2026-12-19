@@ -1,0 +1,75 @@
+{
+  "Comment": "Shaadi Seating Solver: ParseRule -> SolveSeating -> CheckConflicts -> Audit",
+  "StartAt": "ParseRule",
+  "States": {
+    "ParseRule": {
+      "Type": "Task",
+      "Resource": "${SEATING_LAMBDA_ARN}",
+      "Parameters": {
+        "step": "parse",
+        "planId.$": "$.planId",
+        "commandText.$": "$.commandText"
+      },
+      "ResultPath": "$.parseResult",
+      "Next": "HasActions"
+    },
+    "HasActions": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.parseResult.hasActions",
+          "BooleanEquals": false,
+          "Next": "NoOpFinish"
+        }
+      ],
+      "Default": "SolveSeating"
+    },
+    "NoOpFinish": {
+      "Type": "Succeed"
+    },
+    "SolveSeating": {
+      "Type": "Task",
+      "Resource": "${SEATING_LAMBDA_ARN}",
+      "Parameters": {
+        "step": "solve",
+        "planId.$": "$.planId",
+        "parsed.$": "$.parseResult.parsed"
+      },
+      "ResultPath": "$.solveResult",
+      "Next": "CheckConflicts"
+    },
+    "CheckConflicts": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.solveResult.hardConflictCount",
+          "NumericEquals": 0,
+          "Next": "RecordCleanAudit"
+        }
+      ],
+      "Default": "RecordConflictAudit"
+    },
+    "RecordCleanAudit": {
+      "Type": "Task",
+      "Resource": "${SEATING_LAMBDA_ARN}",
+      "Parameters": {
+        "step": "audit",
+        "planId.$": "$.planId",
+        "auditStatus": "VERIFIED_CLEAN",
+        "solveResult.$": "$.solveResult"
+      },
+      "End": true
+    },
+    "RecordConflictAudit": {
+      "Type": "Task",
+      "Resource": "${SEATING_LAMBDA_ARN}",
+      "Parameters": {
+        "step": "audit",
+        "planId.$": "$.planId",
+        "auditStatus": "CONFLICT_FLAGGED",
+        "solveResult.$": "$.solveResult"
+      },
+      "End": true
+    }
+  }
+}

@@ -3,6 +3,7 @@ import {
   getInitialOrSavedPlan,
   handleHostCommand,
   handleResetPlan,
+  handleStepExecution,
   handleUpdateHeatedCount,
 } from "../controllers/seatingController.js";
 
@@ -22,6 +23,11 @@ function json(statusCode, body) {
 }
 
 export const handler = async (event) => {
+  // Direct invocation from AWS Step Functions (ParseRule / SolveSeating / Audit)
+  if (event?.step) {
+    return handleStepExecution(event);
+  }
+
   const method = event.requestContext?.http?.method || event.httpMethod || "GET";
   const path = event.rawPath || event.path || "/";
 

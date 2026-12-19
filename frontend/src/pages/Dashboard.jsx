@@ -138,6 +138,7 @@ export function Dashboard() {
                     metrics={plan.metrics}
                     rules={plan.rules}
                     diff={plan.diff}
+                    workflow={plan.workflow}
                     onSelectTable={setSelectedTableId}
                   />
                 </aside>
