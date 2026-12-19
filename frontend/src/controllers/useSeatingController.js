@@ -96,6 +96,34 @@ export function useSeatingController() {
     }
   }, []);
 
+  const deleteRule = useCallback(async (ruleId) => {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await seatingApi.deleteRule(ruleId);
+      setPlan(data);
+      setLastFeedback(data.parsed || null);
+    } catch (err) {
+      setError(err.message || "Failed to delete rule");
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const clearAllRules = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await seatingApi.clearRules();
+      setPlan(data);
+      setLastFeedback(data.parsed || null);
+    } catch (err) {
+      setError(err.message || "Failed to clear rules");
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
   // Sets for fast map highlighting
   const movedTableIds = useMemo(() => {
     const set = new Set();
@@ -190,6 +218,8 @@ export function useSeatingController() {
     runCommand,
     updateHeaterCount,
     resetAll,
+    deleteRule,
+    clearAllRules,
     exportCsv,
     reload: loadPlan,
   };

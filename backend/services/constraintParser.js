@@ -352,41 +352,105 @@ export function parseHostCommandDeterministic(commandText, guests) {
   };
 }
 
+function validateBedrockActions(rawActions, guests) {
+  if (!Array.isArray(rawActions)) return [];
+  const validIds = new Set(guests.map((g) => g.id));
+  const allowedTypes = new Set([
+    "SET_HEATED_TABLES",
+    "ADD_LATE_RSVP",
+    "MUST_APART_GROUP",
+    "MUST_TOGETHER",
+    "GROUP_TOGETHER",
+    "PRIORITIZE_ENTITIES",
+    "PRIORITIZE_FAMILY",
+  ]);
+
+  const cleaned = [];
+  for (const a of rawActions) {
+    if (!a || !allowedTypes.has(a.type)) continue;
+    const item = { ...a };
+    if (Array.isArray(item.guestIds)) {
+      item.guestIds = item.guestIds.filter((id) => validIds.has(id));
+    }
+    if (Array.isArray(item.newGuests)) {
+      item.newGuests = item.newGuests
+        .filter((ng) => ng && typeof ng.name === "string" && ng.name.trim().length > 0)
+        .map((ng) => ({
+          name: ng.name.trim(),
+          ageGroup: ["elderly", "senior", "infant_family", "adult"].includes(ng.ageGroup)
+            ? ng.ageGroup
+            : "adult",
+          needsWarm: Boolean(ng.needsWarm),
+          needsWheelchair: Boolean(ng.needsWheelchair),
+        }));
+    }
+    if (item.type === "SET_HEATED_TABLES") {
+      item.count = Math.max(1, Math.min(38, parseInt(item.count, 10) || 12));
+    }
+    cleaned.push(item);
+  }
+  return cleaned;
+}
+
 /**
- * Main parser: uses Amazon Bedrock if enabled, falls back seamlessly to deterministic rules.
+ * Main parser: uses Amazon Bedrock if USE_BEDROCK=true, falling back seamlessly to deterministic rules.
  */
 export async function parseHostCommand(commandText, guests) {
-  if (process.env.USE_BEDROCK === "true" && process.env.BEDROCK_MODEL_ID) {
+  if (process.env.USE_BEDROCK === "true") {
+    const modelId = process.env.BEDROCK_MODEL_ID || "apac.amazon.nova-lite-v1:0";
     try {
       const { BedrockRuntimeClient, ConverseCommand } = await import("@aws-sdk/client-bedrock-runtime");
       const bedrockClient = new BedrockRuntimeClient({});
-      const sampleNames = guests.slice(0, 25).map((g) => `${g.id}:${g.name}(${g.family})`).join(", ");
-      const prompt = `Convert this Indian wedding host instruction into JSON actions.
-Known priority guests: ${sampleNames}
-Instruction: "${commandText}"
-Return ONLY valid JSON: {"actions":[{"type":"SET_HEATED_TABLES|ADD_LATE_RSVP|MUST_APART_GROUP|MUST_TOGETHER|GROUP_TOGETHER|PRIORITIZE_ENTITIES|PRIORITIZE_FAMILY"}]}`;
+      const namedGuests = guests
+        .filter((g) => !g.name.includes("Guest ") && !g.name.includes("Member "))
+        .slice(0, 35)
+        .map((g) => `${g.id}:${g.name}(${g.family},${g.ageGroup})`)
+        .join(", ");
 
-      const res = await bedrockClient.send(
-        new ConverseCommand({
-          modelId: process.env.BEDROCK_MODEL_ID,
-          messages: [{ role: "user", content: [{ text: prompt }] }],
-          inferenceConfig: { maxTokens: 250, temperature: 0 },
-        })
-      );
-      const raw = res.output?.message?.content?.[0]?.text || "";
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        if (Array.isArray(parsed.actions) && parsed.actions.length > 0) {
-          return {
-            actions: parsed.actions,
-            parserMode: "bedrock",
-            summary: `Bedrock parsed ${parsed.actions.length} rule(s)`,
-          };
+      const prompt = `Convert this Indian wedding host instruction into strict JSON actions.
+Existing named guests: ${namedGuests}
+Instruction: "${commandText}"
+Allowed action schemas:
+- {"type":"SET_HEATED_TABLES","count":number}
+- {"type":"ADD_LATE_RSVP","count":number,"family":string,"wheelchairCount":number,"elderlyCount":number}
+- {"type":"GROUP_TOGETHER","guestIds":[string],"newGuests":[{"name":string,"ageGroup":"elderly|senior|infant_family|adult","needsWarm":boolean}],"forceWarm":boolean,"forceWheelchair":boolean,"label":string}
+- {"type":"MUST_APART_GROUP","guestIds":[string],"newGuests":[{"name":string,"ageGroup":"adult","needsWarm":boolean}],"label":string}
+- {"type":"MUST_TOGETHER","family":string,"label":string}
+- {"type":"PRIORITIZE_ENTITIES","guestIds":[string],"newGuests":[{"name":string,"ageGroup":"senior|elderly|adult","needsWarm":true}],"needsWarm":true,"needsWheelchair":boolean,"label":string}
+- {"type":"PRIORITIZE_FAMILY","family":string,"label":string}
+Rules: Use existing guestIds when a guest or alias (grandmother->Dadi, grandfather->Nanaji, kids->Kids) matches. Only put truly new people in newGuests. Expand counts like "all four sons" into Son 1..Son 4, and "mom" into 1 Mom (ageGroup:"senior",needsWarm:true).
+Return ONLY valid JSON: {"actions":[...]}`;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      try {
+        const res = await bedrockClient.send(
+          new ConverseCommand({
+            modelId,
+            messages: [{ role: "user", content: [{ text: prompt }] }],
+            inferenceConfig: { maxTokens: 350, temperature: 0 },
+          }),
+          { abortSignal: controller.signal }
+        );
+        const raw = res.output?.message?.content?.[0]?.text || "";
+        const jsonMatch = raw.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          const validActions = validateBedrockActions(parsed.actions, guests);
+          if (validActions.length > 0) {
+            return {
+              actions: validActions,
+              parserMode: "bedrock",
+              modelId,
+              summary: validActions.map((a) => a.label || a.type).join(" • "),
+            };
+          }
         }
+      } finally {
+        clearTimeout(timer);
       }
     } catch {
-      // Fall back cleanly so live demo never breaks on Bedrock throttling/region mismatch
+      // Fall back cleanly so live demo never breaks on Bedrock throttling/permissions
     }
   }
 

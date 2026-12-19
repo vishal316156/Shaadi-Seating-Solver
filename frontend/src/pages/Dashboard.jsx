@@ -28,6 +28,8 @@ export function Dashboard() {
     runCommand,
     updateHeaterCount,
     resetAll,
+    deleteRule,
+    clearAllRules,
     exportCsv,
     reload,
   } = useSeatingController();
@@ -140,6 +142,9 @@ export function Dashboard() {
                     diff={plan.diff}
                     workflow={plan.workflow}
                     onSelectTable={setSelectedTableId}
+                    onDeleteRule={deleteRule}
+                    onClearRules={clearAllRules}
+                    busy={busy}
                   />
                 </aside>
               </div>

@@ -37,4 +37,14 @@ export const seatingApi = {
       method: "POST",
       body: JSON.stringify({}),
     }),
+  deleteRule: (ruleId) =>
+    request("/rules/delete", {
+      method: "POST",
+      body: JSON.stringify({ ruleId }),
+    }),
+  clearRules: () =>
+    request("/rules/clear", {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
 };

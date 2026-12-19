@@ -1,6 +1,8 @@
 // Thin AWS Lambda entry point (API Gateway HTTP API v2)
 import {
   getInitialOrSavedPlan,
+  handleClearRules,
+  handleDeleteRule,
   handleHostCommand,
   handleResetPlan,
   handleStepExecution,
@@ -54,6 +56,13 @@ export const handler = async (event) => {
     }
     if (method === "POST" && path.endsWith("/heaters")) {
       return json(200, await handleUpdateHeatedCount(planId, body.heatedTableCount));
+    }
+    if (method === "POST" && path.endsWith("/rules/delete")) {
+      if (!body.ruleId) return json(400, { error: "ruleId is required" });
+      return json(200, await handleDeleteRule(planId, body.ruleId));
+    }
+    if (method === "POST" && path.endsWith("/rules/clear")) {
+      return json(200, await handleClearRules(planId));
     }
     if (method === "POST" && path.endsWith("/reset")) {
       return json(200, await handleResetPlan(planId));

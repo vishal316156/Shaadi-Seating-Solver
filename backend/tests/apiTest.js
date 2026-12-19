@@ -94,7 +94,28 @@ async function runApiTests() {
   });
   assert.equal(aConflict.auditStatus, "CONFLICT_FLAGGED");
 
-  console.log("ALL 10 API & STEP FUNCTIONS CONTRACT TESTS PASSED");
+  // 10. Rule delete, clear, and duplicate-rule prevention
+  const cleared = await handler(makeEvent("POST", "/rules/clear", {}, "rules-test-plan"));
+  assert.equal(cleared.statusCode, 200);
+  assert.equal(JSON.parse(cleared.body).rules.length, 0, "Clear rules must leave 0 active rules");
+
+  await handler(
+    makeEvent("POST", "/command", { command: "Keep all four sons together with their mom" }, "rules-test-plan")
+  );
+  const dupRun = await handler(
+    makeEvent("POST", "/command", { command: "Keep all four sons with mom together" }, "rules-test-plan")
+  );
+  const dupData = JSON.parse(dupRun.body);
+  assert.equal(dupData.rules.length, 1, "Re-running same group rule must stay at 1 active rule");
+
+  const ruleIdToDelete = dupData.rules[0].id;
+  const delRes = await handler(
+    makeEvent("POST", "/rules/delete", { ruleId: ruleIdToDelete }, "rules-test-plan")
+  );
+  assert.equal(delRes.statusCode, 200);
+  assert.equal(JSON.parse(delRes.body).rules.length, 0, "Deleting the rule must remove it cleanly");
+
+  console.log("ALL 12 API, STEP FUNCTIONS & RULE-MANAGEMENT TESTS PASSED");
 }
 
 runApiTests().catch((err) => {

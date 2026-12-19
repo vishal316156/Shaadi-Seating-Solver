@@ -1,6 +1,15 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, Cpu } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Cpu, X } from "lucide-react";
 
-export function DecisionSummary({ metrics, rules, diff, workflow, onSelectTable }) {
+export function DecisionSummary({
+  metrics,
+  rules,
+  diff,
+  workflow,
+  onSelectTable,
+  onDeleteRule,
+  onClearRules,
+  busy,
+}) {
   if (!metrics) return null;
 
   const movedGuests = diff?.movedGuests || [];
@@ -48,17 +57,45 @@ export function DecisionSummary({ metrics, rules, diff, workflow, onSelectTable 
       )}
 
       <div className="mt-2.5 border-t border-[#E6DFD3] pt-2.5">
-        <div className="mb-1.5 text-[11px] font-bold text-slate-800">
-          Active Rules ({rules.length})
+        <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-800">
+          <span>Active Rules ({rules.length})</span>
+          {rules.length > 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onClearRules}
+              className="cursor-pointer text-[10px] font-semibold text-rose-700 hover:underline disabled:opacity-50"
+            >
+              Clear all
+            </button>
+          )}
         </div>
-        <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
-          {rules.map((r) => (
-            <div key={r.id} className="flex items-start gap-1.5 text-[11px] text-slate-700">
-              <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#2E4D8D]" />
-              <span>{r.label}</span>
-            </div>
-          ))}
-        </div>
+        {rules.length === 0 ? (
+          <p className="text-[11px] text-slate-500">No active rules. Add one above.</p>
+        ) : (
+          <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
+            {rules.map((r) => (
+              <div
+                key={r.id}
+                className="flex items-start justify-between gap-1.5 rounded-lg bg-[#F4EFE6]/60 px-2 py-1 text-[11px] text-slate-700"
+              >
+                <div className="flex items-start gap-1.5">
+                  <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#2E4D8D]" />
+                  <span>{r.label}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onDeleteRule(r.id)}
+                  title={`Remove ${r.label}`}
+                  className="mt-0.5 shrink-0 cursor-pointer rounded p-0.5 text-slate-400 transition hover:bg-rose-100 hover:text-rose-700 disabled:opacity-50"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {movedGuests.length > 0 && (

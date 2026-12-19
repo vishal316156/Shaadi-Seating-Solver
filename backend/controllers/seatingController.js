@@ -192,13 +192,19 @@ function applyActionsToPlan(plan, actions) {
       }
       appliedLabels.push(action.label || "Added separation rule");
     } else if (action.type === "MUST_TOGETHER") {
-      nextRules.push({
-        id: nextNumericId(nextRules, "R"),
-        type: "MUST_TOGETHER",
-        family: action.family,
-        label: action.label || `Keep ${action.family} together`,
-        source: "host",
-      });
+      const famKey = String(action.family || "").toLowerCase();
+      const exists = nextRules.some(
+        (r) => r.type === "MUST_TOGETHER" && String(r.family || "").toLowerCase() === famKey
+      );
+      if (!exists) {
+        nextRules.push({
+          id: nextNumericId(nextRules, "R"),
+          type: "MUST_TOGETHER",
+          family: action.family,
+          label: action.label || `Keep ${action.family} together`,
+          source: "host",
+        });
+      }
       appliedLabels.push(action.label || `Group ${action.family}`);
     } else if (action.type === "GROUP_TOGETHER" || action.type === "PAIR_TOGETHER") {
       const allIds = [...(action.guestIds || [])];
@@ -239,14 +245,20 @@ function applyActionsToPlan(plan, actions) {
         });
       }
 
-      nextRules.push({
-        id: nextNumericId(nextRules, "R"),
-        type: "GROUP_TOGETHER",
-        guestIds: uniqueIds,
-        focusGuestId: uniqueIds[0],
-        label: action.label || "Seat group together",
-        source: "host",
-      });
+      const groupKey = [...uniqueIds].sort().join(",");
+      const exists = nextRules.some(
+        (r) => r.type === "GROUP_TOGETHER" && [...(r.guestIds || [])].sort().join(",") === groupKey
+      );
+      if (!exists) {
+        nextRules.push({
+          id: nextNumericId(nextRules, "R"),
+          type: "GROUP_TOGETHER",
+          guestIds: uniqueIds,
+          focusGuestId: uniqueIds[0],
+          label: action.label || "Seat group together",
+          source: "host",
+        });
+      }
       appliedLabels.push(action.label || "Seated group together");
     } else if (action.type === "PRIORITIZE_GUEST" || action.type === "PRIORITIZE_ENTITIES") {
       const targetIds = [...(action.guestIds || [])];
@@ -467,4 +479,88 @@ export async function handleHostCommand(planId = "default-shaadi", commandText =
 
 export async function handleUpdateHeatedCount(planId = "default-shaadi", heatedTableCount) {
   return handleHostCommand(planId, `Make only ${heatedTableCount} heated tables`);
+}
+
+export async function handleDeleteRule(planId = "default-shaadi", ruleId) {
+  let plan = await getPlan(planId);
+  if (!plan) {
+    await getInitialOrSavedPlan(planId);
+    plan = await getPlan(planId);
+  }
+
+  const targetRule = plan.rules.find((r) => r.id === ruleId);
+  const nextRules = plan.rules.filter((r) => r.id !== ruleId);
+  const solved = solveSeating({
+    guests: plan.guests,
+    rules: nextRules,
+    config: plan.config,
+    assignments: plan.assignments,
+  });
+
+  const nextPlan = {
+    ...plan,
+    rules: nextRules,
+    assignments: solved.assignments,
+    lastDiff: solved.diff,
+    version: plan.version + 1,
+    history: [
+      {
+        version: plan.version + 1,
+        action: targetRule ? `Removed rule: ${targetRule.label}` : `Removed rule ${ruleId}`,
+        movedCount: solved.metrics.movedCount,
+        newlySeatedCount: solved.metrics.newlySeatedCount,
+        heatedUsed: `${solved.metrics.heatedUsed}/${solved.metrics.heatedCapacity}`,
+        conflicts: solved.metrics.hardConflictCount,
+        timestamp: new Date().toISOString(),
+      },
+      ...plan.history,
+    ].slice(0, 12),
+  };
+
+  await savePlan(planId, nextPlan);
+  return buildResponsePayload(nextPlan, solved, {
+    parserMode: "rule-edit",
+    summary: targetRule ? `Deleted rule: ${targetRule.label}` : "Rule deleted",
+  });
+}
+
+export async function handleClearRules(planId = "default-shaadi") {
+  let plan = await getPlan(planId);
+  if (!plan) {
+    await getInitialOrSavedPlan(planId);
+    plan = await getPlan(planId);
+  }
+
+  const solved = solveSeating({
+    guests: plan.guests,
+    rules: [],
+    config: plan.config,
+    assignments: plan.assignments,
+  });
+
+  const nextPlan = {
+    ...plan,
+    rules: [],
+    assignments: solved.assignments,
+    lastDiff: solved.diff,
+    version: plan.version + 1,
+    history: [
+      {
+        version: plan.version + 1,
+        action: "Cleared all rules",
+        movedCount: solved.metrics.movedCount,
+        newlySeatedCount: solved.metrics.newlySeatedCount,
+        heatedUsed: `${solved.metrics.heatedUsed}/${solved.metrics.heatedCapacity}`,
+        conflicts: solved.metrics.hardConflictCount,
+        timestamp: new Date().toISOString(),
+      },
+      ...plan.history,
+    ].slice(0, 12),
+  };
+
+  await savePlan(planId, nextPlan);
+  return buildResponsePayload(nextPlan, solved, {
+    parserMode: "rule-edit",
+    summary: "Cleared all active rules — ready for your new rule",
+  });
 }

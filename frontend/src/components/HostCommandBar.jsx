@@ -80,8 +80,13 @@ export function HostCommandBar({
         ))}
 
         {lastFeedback && (
-          <span className="ml-auto rounded-lg border border-[#C6D2EA] bg-[#EAF0FA] px-3 py-1 text-xs font-semibold text-[#1F3A70]">
-            {lastFeedback.summary}
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#C6D2EA] bg-[#EAF0FA] px-3 py-1 text-xs font-semibold text-[#1F3A70]">
+            {lastFeedback.parserMode === "bedrock" && (
+              <span className="rounded bg-[#2E4D8D] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                Bedrock
+              </span>
+            )}
+            <span>{lastFeedback.summary}</span>
           </span>
         )}
       </div>
