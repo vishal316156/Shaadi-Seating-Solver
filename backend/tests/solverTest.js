@@ -186,6 +186,27 @@ async function runTests() {
     assert.ok(compMomTable.seatDetails.some((g) => g.name === `Son ${i}`));
   }
 
+  // 12. Shared entity across apart + together in one prompt + exact placement chips
+  await handleResetPlan("test-plan");
+  const mjvRes = await handleHostCommand(
+    "test-plan",
+    "Keep Mom, Jay, and Veer apart and seat Mom with all four sons together"
+  );
+  assert.equal(mjvRes.metrics.hardConflictCount, 0);
+  const mjvMomT = findGuestTable(mjvRes, "Mom");
+  const mjvJayT = findGuestTable(mjvRes, "Jay");
+  const mjvVeerT = findGuestTable(mjvRes, "Veer");
+  assert.notEqual(mjvMomT.id, mjvJayT.id, "Mom and Jay must be apart");
+  assert.notEqual(mjvMomT.id, mjvVeerT.id, "Mom and Veer must be apart");
+  assert.notEqual(mjvJayT.id, mjvVeerT.id, "Jay and Veer must be apart");
+  for (let i = 1; i <= 4; i++) {
+    assert.ok(
+      mjvMomT.seatDetails.some((g) => g.name === `Son ${i}`),
+      `Son ${i} must share table with Mom`
+    );
+  }
+  assert.ok(mjvRes.parsed.placements.length === 3, "Must report all 3 resulting tables (Mom+Sons, Jay, Veer)");
+
   const fetched = await getInitialOrSavedPlan("test-plan");
   assert.ok(fetched.version >= 2);
 

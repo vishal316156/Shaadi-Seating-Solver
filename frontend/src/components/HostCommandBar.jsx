@@ -11,6 +11,7 @@ export function HostCommandBar({
   onUpdateHeaters,
   busy,
   lastFeedback,
+  onSelectTable,
 }) {
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -81,8 +82,25 @@ export function HostCommandBar({
       </div>
 
       {lastFeedback && (
-        <div className="mt-2.5 rounded-lg border border-[#C6D2EA] bg-[#EAF0FA] px-3 py-1.5 text-xs font-semibold text-[#1F3A70]">
-          {lastFeedback.summary}
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[#C6D2EA] bg-[#EAF0FA] px-3 py-1.5 text-xs font-semibold text-[#1F3A70]">
+          {lastFeedback.placements?.length > 0 ? (
+            <>
+              <span>Seated:</span>
+              {lastFeedback.placements.map((p) => (
+                <button
+                  key={p.tableId}
+                  type="button"
+                  onClick={() => onSelectTable(p.tableId)}
+                  className="cursor-pointer rounded-md border border-[#9EB0CE] bg-white px-2 py-0.5 text-left text-xs font-semibold text-slate-900 transition hover:border-[#2E4D8D] hover:bg-[#EDF1F8]"
+                  title={`Inspect Table ${p.tableId}`}
+                >
+                  <strong className="text-[#2E4D8D]">{p.tableId}:</strong> {p.guests.join(", ")}
+                </button>
+              ))}
+            </>
+          ) : (
+            <span>{lastFeedback.summary}</span>
+          )}
         </div>
       )}
     </div>

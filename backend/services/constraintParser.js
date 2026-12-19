@@ -434,7 +434,7 @@ Allowed action schemas:
 - {"type":"MUST_TOGETHER","family":string,"label":string}
 - {"type":"PRIORITIZE_ENTITIES","guestIds":[string],"newGuests":[{"name":string,"ageGroup":"senior|elderly|adult","needsWarm":true}],"needsWarm":true,"needsWheelchair":boolean,"label":string}
 - {"type":"PRIORITIZE_FAMILY","family":string,"label":string}
-Rules: Use existing guestIds when a guest or alias (grandmother->Dadi, grandfather->Nanaji, kids->Kids) matches. Only put truly new people in newGuests. Expand counts like "all four sons" into Son 1..Son 4, and "mom" into 1 Mom (ageGroup:"senior",needsWarm:true).
+Rules: Use existing guestIds when a guest or alias (grandmother->Dadi, grandfather->Nanaji, kids->Kids) matches. Only put truly new people in newGuests. Expand counts like "all four sons" into Son 1..Son 4, and "mom" into 1 Mom (ageGroup:"senior",needsWarm:true). For compound commands (e.g. "Keep A, B, C apart and seat A with four sons"), emit separate action objects for each clause using identical names.
 Return ONLY valid JSON: {"actions":[...]}`;
 
       const controller = new AbortController();

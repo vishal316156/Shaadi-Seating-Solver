@@ -107,6 +107,7 @@ function applyActionsToPlan(plan, actions) {
   let nextRules = [...plan.rules];
   const nextConfig = { ...plan.config };
   const appliedLabels = [];
+  const affectedGuestIds = new Set();
   let blockedReason = "";
 
   for (const action of actions) {
@@ -142,6 +143,7 @@ function applyActionsToPlan(plan, actions) {
         };
         newGuest.priorityScore = computePriorityScore(newGuest);
         nextGuests.push(newGuest);
+        affectedGuestIds.add(id);
       }
 
       const nextTotalTables = Math.max(TOTAL_TABLES, Math.ceil(nextGuests.length / SEATS_PER_TABLE));
@@ -166,6 +168,7 @@ function applyActionsToPlan(plan, actions) {
         allIds.push(created.id);
       }
       const uniqueIds = [...new Set(allIds)];
+      for (const id of uniqueIds) affectedGuestIds.add(id);
 
       for (let i = 0; i < uniqueIds.length; i++) {
         for (let j = i + 1; j < uniqueIds.length; j++) {
@@ -223,6 +226,7 @@ function applyActionsToPlan(plan, actions) {
       }
 
       const uniqueIds = [...new Set(allIds)];
+      for (const id of uniqueIds) affectedGuestIds.add(id);
       const hasVipAnchor =
         Boolean(action.forceWarm) ||
         Boolean(action.forceWheelchair) ||
@@ -269,6 +273,7 @@ function applyActionsToPlan(plan, actions) {
         targetIds.push(created.id);
       }
       const uniqueTargets = new Set(targetIds);
+      for (const id of uniqueTargets) affectedGuestIds.add(id);
 
       nextGuests = nextGuests.map((g) => {
         if (!uniqueTargets.has(g.id)) return g;
@@ -285,6 +290,7 @@ function applyActionsToPlan(plan, actions) {
     } else if (action.type === "PRIORITIZE_FAMILY") {
       nextGuests = nextGuests.map((g) => {
         if (g.family.toLowerCase() !== String(action.family).toLowerCase()) return g;
+        affectedGuestIds.add(g.id);
         const updated = { ...g, needsWarm: true, hostWarmOverride: true };
         updated.priorityScore = computePriorityScore(updated);
         return updated;
@@ -293,14 +299,12 @@ function applyActionsToPlan(plan, actions) {
     }
   }
 
-  return { nextGuests, nextRules, nextConfig, appliedLabels, blockedReason };
+  return { nextGuests, nextRules, nextConfig, appliedLabels, affectedGuestIds, blockedReason };
 }
 
 async function executeSolveStep(planId, plan, parsed) {
-  const { nextGuests, nextRules, nextConfig, appliedLabels, blockedReason } = applyActionsToPlan(
-    plan,
-    parsed.actions
-  );
+  const { nextGuests, nextRules, nextConfig, appliedLabels, affectedGuestIds, blockedReason } =
+    applyActionsToPlan(plan, parsed.actions);
 
   if (appliedLabels.length === 0 && blockedReason) {
     const solved = solveSeating(plan);
@@ -318,32 +322,53 @@ async function executeSolveStep(planId, plan, parsed) {
     assignments: plan.assignments,
   });
 
-  // Find focus table so the frontend automatically inspects the newly updated table
-  let focusTableId = null;
-  let focusDetail = "";
+  // Group every affected guest by their exact resulting table so the UI shows where everyone landed
+  const tableMap = new Map(solved.tables.map((t) => [t.id, t]));
+  const groupedByTable = new Map();
+  for (const gId of affectedGuestIds) {
+    const tableId = solved.assignments[gId];
+    const guest = nextGuests.find((g) => g.id === gId);
+    if (!tableId || !guest) continue;
+    if (!groupedByTable.has(tableId)) groupedByTable.set(tableId, []);
+    groupedByTable.get(tableId).push(guest.name);
+  }
+
+  const placements = [...groupedByTable.entries()].map(([tableId, names]) => ({
+    tableId,
+    zone: tableMap.get(tableId)?.zone || "standard",
+    guests: names,
+  }));
+
+  // Pick the primary focus table (prefer GROUP_TOGETHER table if present, else first placement/move)
+  let focusTableId = placements[0]?.tableId || null;
   const lastGroupAction = [...parsed.actions].reverse().find((a) => a.type === "GROUP_TOGETHER");
   if (lastGroupAction) {
     const targetRule = [...nextRules].reverse().find((r) => r.type === "GROUP_TOGETHER");
     const firstId = targetRule?.guestIds?.[0];
     if (firstId && solved.assignments[firstId]) {
       focusTableId = solved.assignments[firstId];
-      const names = (targetRule.guestIds || [])
-        .map((id) => nextGuests.find((g) => g.id === id)?.name)
-        .filter(Boolean)
-        .join(", ");
-      focusDetail = `Seated at ${focusTableId}: ${names}`;
     }
-  } else if (solved.diff?.movedGuests?.length > 0) {
+  } else if (!focusTableId && solved.diff?.movedGuests?.length > 0) {
     focusTableId = solved.diff.movedGuests[0].to;
-  } else if (solved.diff?.newlySeated?.length > 0) {
+  } else if (!focusTableId && solved.diff?.newlySeated?.length > 0) {
     focusTableId = solved.diff.newlySeated[0].to;
   }
+
+  // Move focusTableId first in placements so the main group appears first
+  if (focusTableId && placements.length > 1) {
+    placements.sort((a, b) => (a.tableId === focusTableId ? -1 : b.tableId === focusTableId ? 1 : 0));
+  }
+
+  const placementSummary = placements
+    .map((p) => `${p.tableId}: ${p.guests.join(", ")}`)
+    .join("  •  ");
 
   const parsedOut = {
     ...parsed,
     appliedLabels,
     focusTableId,
-    summary: blockedReason || focusDetail || appliedLabels.join(" • "),
+    placements,
+    summary: blockedReason || placementSummary || appliedLabels.join(" • "),
   };
 
   const nextPlan = {

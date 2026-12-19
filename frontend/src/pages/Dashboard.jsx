@@ -107,6 +107,7 @@ export function Dashboard() {
                 onUpdateHeaters={updateHeaterCount}
                 busy={busy}
                 lastFeedback={lastFeedback}
+                onSelectTable={setSelectedTableId}
               />
 
               <StatusStrip
