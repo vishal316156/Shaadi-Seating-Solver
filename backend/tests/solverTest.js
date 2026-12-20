@@ -38,7 +38,8 @@ async function runTests() {
   // 1. Baseline
   const initial = await handleResetPlan("test-plan");
   assert.equal(initial.tables.length, 50, "Expected 50 tables");
-  assert.equal(initial.metrics.seatedCount, 392, "Expected 392 initial seated guests");
+  assert.equal(initial.metrics.seatedCount, 400, "Expected 400 initial seated guests");
+  assert.equal(initial.rules.length, 0, "Expected 0 initial active rules");
   assert.equal(initial.metrics.hardConflictCount, 0, "Expected 0 initial conflicts");
 
   // 2. Heater scarcity (2 heated tables = 16 seats)

@@ -27,9 +27,13 @@ async function runApiTests() {
   assert.equal(planRes.statusCode, 200);
   const planData = JSON.parse(planRes.body);
   assert.equal(planData.tables.length, 50);
-  assert.equal(planData.metrics.seatedCount, 392);
+  assert.equal(planData.metrics.seatedCount, 400);
+  assert.equal(planData.rules.length, 0);
 
-  // 4. Impossible constraint test: force Rajesh Uncle & Suresh Uncle together despite R1 rivalry
+  // 4. Impossible constraint test: add rivalry first, then force Rajesh Uncle & Suresh Uncle together
+  await handler(
+    makeEvent("POST", "/command", { command: "Keep Rajesh Uncle and Suresh Uncle apart" })
+  );
   const conflictRes = await handler(
     makeEvent("POST", "/command", { command: "Keep Rajesh Uncle and Suresh Uncle together" })
   );
@@ -78,7 +82,13 @@ async function runApiTests() {
   });
   assert.equal(aClean.auditStatus, "VERIFIED_CLEAN");
 
-  // Conflict branch via Step Functions dispatch
+  // Conflict branch via Step Functions dispatch (add rivalry first since plans start with 0 rules)
+  const pApart = await handler({
+    step: "parse",
+    planId: "sfn-test-plan",
+    commandText: "Keep Rajesh Uncle and Suresh Uncle apart",
+  });
+  await handler({ step: "solve", planId: "sfn-test-plan", parsed: pApart.parsed });
   const pConflict = await handler({
     step: "parse",
     planId: "sfn-test-plan",

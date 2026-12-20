@@ -67,7 +67,7 @@ export function getPriorityLabel(score) {
 }
 
 /**
- * Seed 392 realistic guests (leaving 8 reserve seats out of 400 for Late RSVP demos).
+ * Seed 400 realistic guests filling all 50 tables (zero overflow, 0 initial rules).
  */
 export function createInitialVenueData() {
   const guests = [];
@@ -109,9 +109,9 @@ export function createInitialVenueData() {
     addGuest({ name: `Verma Member ${i}`, family: "Verma", ageGroup: i <= 2 ? "senior" : "adult", needsWarm: i <= 2, side: "Groom" });
   }
 
-  // Remaining guests up to 392 total
+  // Remaining guests up to 400 total
   const families = ["Gupta", "Mehta", "Joshi", "Patel", "Singh", "Agarwal", "Malhotra", "Tiwari", "College Friends", "Office Team"];
-  while (guests.length < 392) {
+  while (guests.length < 400) {
     const idx = guests.length + 1;
     const family = families[idx % families.length];
     const isFriends = family === "College Friends" || family === "Office Team";
@@ -144,30 +144,16 @@ export function createInitialVenueData() {
     });
   }
 
-  // Initial rules matching the prompt ("keep those two uncles at separate tables")
-  const rules = [
-    {
-      id: "R1",
-      type: "MUST_APART",
-      guestAId: rajesh.id,
-      guestBId: suresh.id,
-      label: `Keep ${rajesh.name} and ${suresh.name} at separate tables`,
-      source: "initial",
-    },
-    {
-      id: "R2",
-      type: "MUST_TOGETHER",
-      family: "Sharma",
-      label: "Keep Sharma family elders & members together",
-      source: "initial",
-    },
-  ];
+  // Start with no active rules; every rule is added live by the host
+  const rules = [];
 
   // Suppress unused variable warnings while keeping clear references
   void dadi;
   void dadaji;
   void nanaji;
   void naniji;
+  void rajesh;
+  void suresh;
   void mausaji;
   void buaji;
   void kids;
