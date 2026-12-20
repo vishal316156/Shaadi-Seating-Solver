@@ -5,8 +5,27 @@ const DEFAULT_API = import.meta.env.DEV
 
 const API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API).replace(/\/$/, "");
 
+// Keep a unique planId per browser tab session:
+// - New visit / new tab starts fresh (400/400 seats, 0 active rules)
+// - Refreshing the same tab preserves the active rules being tested
+function getSessionPlanId() {
+  const key = "shaadi-session-plan-id";
+  try {
+    let id = window.sessionStorage.getItem(key);
+    if (!id) {
+      id = `shaadi-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      window.sessionStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return "default-shaadi";
+  }
+}
+
 async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const sep = path.includes("?") ? "&" : "?";
+  const url = `${API_BASE}${path}${sep}planId=${encodeURIComponent(getSessionPlanId())}`;
+  const res = await fetch(url, {
     headers: { "Content-Type": "application/json" },
     ...options,
   });

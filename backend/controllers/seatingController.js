@@ -29,7 +29,7 @@ export async function getInitialOrSavedPlan(planId = "default-shaadi") {
     plan.history = [
       {
         version: 1,
-        action: "Initial 392-guest winter pandal solve",
+        action: "Initial 400-guest winter pandal solve",
         movedCount: 0,
         heatedUsed: `${solved.metrics.heatedUsed}/${solved.metrics.heatedCapacity}`,
         conflicts: solved.metrics.hardConflictCount,
@@ -51,7 +51,7 @@ export async function handleResetPlan(planId = "default-shaadi") {
   plan.history = [
     {
       version: 1,
-      action: "Reset to initial 392-guest baseline",
+      action: "Reset to initial 400-guest baseline",
       movedCount: 0,
       heatedUsed: `${solved.metrics.heatedUsed}/${solved.metrics.heatedCapacity}`,
       conflicts: solved.metrics.hardConflictCount,
